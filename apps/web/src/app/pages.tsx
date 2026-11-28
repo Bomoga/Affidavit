@@ -3,7 +3,8 @@ import { getRouteApi, Link } from '@tanstack/react-router';
 import { useEffect, useMemo } from 'react';
 import { buildCaseView } from '../model/caseView.js';
 import { SAFE_CASE_ID, type BackoffPolicy, type StreamTransport } from '../model/liveStream.js';
-import { CaseFile, ConnectionStatus, Stamp, StampNote } from './CaseFile.js';
+import { CaseFile, ConnectionStatus } from './CaseFile.js';
+import { Dashboard } from './Dashboard.js';
 import {
   CaseNotFoundError,
   getCaseEvents,
@@ -69,34 +70,7 @@ export function CaseListPage() {
       ) : q.isError ? (
         <p role="alert">The case files could not be loaded.</p>
       ) : (
-        // A docket, not a grid of cards: one row per case, the stamp in the last column.
-        <div className="table-wrap">
-          <table className="case-table" aria-label="Case files">
-            <thead>
-              <tr>
-                <th scope="col">Case</th>
-                <th scope="col">Finding</th>
-                <th scope="col">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {q.data.map(({ slug, view }) => (
-                <tr key={slug}>
-                  <th scope="row">
-                    <Link to="/cases/$caseId" params={{ caseId: slug }} className="mono">
-                      {slug}
-                    </Link>
-                  </th>
-                  <td>{view.headline}</td>
-                  <td className="case-status">
-                    <Stamp view={view} />
-                    <StampNote view={view} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Dashboard cases={q.data} />
       )}
     </>
   );

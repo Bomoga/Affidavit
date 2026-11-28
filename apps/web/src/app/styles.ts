@@ -390,6 +390,115 @@ thead th { font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase
 @media (prefers-reduced-motion: no-preference) {
   .jump { transition: box-shadow var(--dur-fast) var(--ease-out); }
 }
+/* ── dashboard ─────────────────────────────────────────────────────────────── */
+.dash-ticker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  padding: var(--space-5) var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-accent);
+  margin: var(--space-6) 0;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+  animation: dash-ticker-in var(--dur-slow) var(--ease-out) backwards;
+}
+@keyframes dash-ticker-in {
+  from { opacity: 0; transform: translateY(-0.5rem); }
+  to { opacity: 1; transform: none; }
+}
+.dash-ticker .tk { white-space: nowrap; }
+.dash-ticker b { color: var(--color-text); font-weight: 700; }
+
+.dash-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-5);
+  margin: 0 0 var(--space-6);
+}
+@media (max-width: 54rem) {
+  .dash-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 30rem) {
+  .dash-grid { grid-template-columns: 1fr; }
+}
+
+.dash-panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  padding: var(--space-5) var(--space-6);
+  transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+  animation: dash-panel-in var(--dur-slow) var(--ease-spring) backwards;
+}
+.dash-panel:nth-child(2) { animation-delay: 80ms; }
+.dash-panel:nth-child(3) { animation-delay: 160ms; }
+.dash-panel:nth-child(4) { animation-delay: 240ms; }
+.dash-panel:hover { border-color: var(--color-muted); background: var(--color-raised); }
+@keyframes dash-panel-in {
+  from { opacity: 0; transform: translateY(0.75rem) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.dash-panel-bar {
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+  margin: 0 0 var(--space-4);
+}
+
+.dash-figure-row { margin-bottom: var(--space-3); }
+.dash-figure {
+  font-family: var(--font-mono);
+  font-size: 2rem;
+  font-weight: 500;
+  line-height: 2.25rem;
+  color: var(--color-text);
+}
+.dash-figure small { font-size: 0.875rem; color: var(--color-muted); font-weight: 400; }
+.dash-note { display: block; font-size: 0.8125rem; color: var(--color-muted); }
+
+.dash-dist { margin-top: var(--space-4); }
+.dash-dist-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--color-text);
+}
+.dash-dist-mark { width: 0.75rem; text-align: center; font-weight: 700; }
+.dash-dist-row--verified .dash-dist-mark { color: var(--color-accent); }
+.dash-dist-row--warn .dash-dist-mark { color: var(--color-warn); }
+.dash-dist-row--plain .dash-dist-mark { color: var(--color-muted); }
+.dash-dist-label { color: var(--color-muted); }
+
+.dash-rows { margin-top: var(--space-4); }
+.dash-kv {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--space-2) 0;
+  font-size: 0.8125rem;
+  border-top: 1px dotted var(--color-border);
+}
+.dash-kv:first-child { border-top: 0; }
+.dash-k { color: var(--color-muted); font-family: var(--font-mono); }
+.dash-v { color: var(--color-text); font-family: var(--font-mono); }
+
+.dash-brief { margin-top: var(--space-6); animation: dash-brief-in var(--dur-slow) var(--ease-out) backwards; animation-delay: 320ms; }
+@keyframes dash-brief-in {
+  from { opacity: 0; transform: translateY(0.5rem); }
+  to { opacity: 1; transform: none; }
+}
+.dash-brief-title { margin: 0 0 var(--space-2); }
+.dash-brief-headline { font-family: var(--font-mono); font-size: 1rem; margin: var(--space-3) 0; }
+.dash-brief-facts { margin-top: var(--space-5); }
+.dash-brief-link { margin-top: var(--space-5); }
+.dash-brief-link a { text-decoration: none; border-bottom: 1px solid var(--color-border); transition: border-color var(--dur-fast) var(--ease-out); }
+.dash-brief-link a:hover { border-bottom-color: var(--color-accent); }
 `;
 
 export const APP_CSS = `${toCssVariables()}\n${RULES}\n${TERMINAL_CSS}`;

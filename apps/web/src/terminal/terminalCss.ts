@@ -281,12 +281,12 @@ export const TERMINAL_CSS = `
   position: absolute;
   left: 0; right: 0; top: 0; bottom: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(95, 214, 138, 0.06), transparent 35%);
+  background: linear-gradient(180deg, var(--color-term-pos), transparent 35%);
   opacity: 0;
   animation: rail-done-glow var(--dur-slow) var(--ease-out) forwards;
   animation-delay: var(--dur-slow);
 }
-@keyframes rail-done-glow { to { opacity: 1; } }
+@keyframes rail-done-glow { to { opacity: 0.06; } }
 
 /* Active stage: amber highlight, pulsing halo, blinking cursor. */
 .term-rail-item--active { background: var(--color-raised); color: var(--color-term-amber); }
