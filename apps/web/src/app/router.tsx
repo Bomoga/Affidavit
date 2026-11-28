@@ -53,10 +53,12 @@ function Layout() {
         Skip to content
       </a>
       <header className="site-header">
-        <p className="brand">Affidavit</p>
-        <nav aria-label="Primary">
-          <Link to="/">Case files</Link>
-        </nav>
+        <div className="header-inner">
+          <p className="brand">Affidavit</p>
+          <nav aria-label="Primary">
+            <Link to="/">Case files</Link>
+          </nav>
+        </div>
       </header>
       <main id="main" tabIndex={-1} ref={mainRef}>
         {source.mode === 'config-error' ? <ConfigErrorPage /> : <Outlet />}

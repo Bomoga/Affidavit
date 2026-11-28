@@ -2,7 +2,8 @@ import type { Exhibit, TrialEvent } from '@affidavit/contracts';
 import { useId, useState, type ReactNode } from 'react';
 import type { CaseView, DocketEntry, ExhibitView } from '../model/caseView.js';
 import { TerminalWithScrubber, type TerminalBriefProps } from '../terminal/Terminal.js';
-import { Courtroom } from './Courtroom.js';
+import { Courtroom, StageProgress } from './Courtroom.js';
+import { PaneTabs, SplitLayout } from './SplitLayout.js';
 import { REVIEW_REASON, RULE_TEXT, STATUS_STAMP } from './status.js';
 
 // Everything below renders case content (summaries, ids, details) as React text children only.
@@ -72,9 +73,11 @@ function Collapsible({
           aria-controls={panelId}
           onClick={() => setOpen(!open)}
         >
-          <span aria-hidden="true">{open ? '- ' : '+ '}</span>
-          {title}
-          {meta ? <span className="muted">{`  ${meta}`}</span> : null}
+          <span className="disclosure-mark" aria-hidden="true">
+            {'\u25B8'}
+          </span>
+          <span className="disclosure-title">{title}</span>
+          {meta ? <span className="disclosure-meta">{meta}</span> : null}
         </button>
       </Heading>
       <div id={panelId} className="panel-body" hidden={!open}>
@@ -261,6 +264,31 @@ function DocketDetail({
   return null;
 }
 
+/** The parts of a case file that has a terminal, in the order the page reads. */
+const TERMINAL_SECTIONS: readonly (readonly [string, string])[] = [
+  ['panel-brief', 'Summary'],
+  ['panel-stages', 'Stages'],
+  ['panel-evidence', 'Evidence'],
+  ['panel-verify', 'Verify'],
+  ['panel-diff', 'Diff'],
+  ['panel-arguments', 'Arguments'],
+  ['panel-jury', 'Jury'],
+  ['panel-cost', 'Cost'],
+  ['panel-tape', 'Tape'],
+  ['panel-verdict', 'Verdict'],
+  ['exhibits', 'Exhibits'],
+  ['docket', 'Docket'],
+];
+
+/** The parts of a case file with no recorded events: summary, then the disclosures. */
+const BRIEF_TABS: readonly (readonly [string, string])[] = [
+  ['summary', 'Summary'],
+  ['exhibits', 'Exhibits'],
+  ['docket', 'Docket'],
+];
+
+
+
 export function CaseFile({
   view,
   slug,
@@ -278,7 +306,7 @@ export function CaseFile({
 }) {
   const lower = (
     <>
-      <section aria-labelledby="exhibits-heading">
+      <section id="exhibits" aria-labelledby="exhibits-heading">
         <h2 id="exhibits-heading">{`Exhibits (${view.exhibits.length})`}</h2>
         {view.exhibits.length === 0 ? (
           <p className="muted">No exhibits have been filed.</p>
@@ -291,7 +319,7 @@ export function CaseFile({
         )}
       </section>
 
-      <section aria-label="Docket" className="docket-section">
+      <section aria-label="Docket" className="docket-section" id="docket">
         <Collapsible level={2} title="Docket" meta={`${view.docket.length} entries`}>
           <ol className="docket">
             {view.docket.map((d) => (
@@ -305,6 +333,13 @@ export function CaseFile({
           </ol>
         </Collapsible>
       </section>
+    </>
+  );
+
+  const sidebar = (
+    <>
+      <Courtroom view={view} />
+      <StageProgress view={view} />
     </>
   );
 
@@ -334,69 +369,71 @@ export function CaseFile({
       ...(connection ? { connection } : {}),
     };
     return (
-      <>
+      <SplitLayout sidebar={sidebar}>
+        <PaneTabs sections={TERMINAL_SECTIONS} />
         <TerminalWithScrubber events={events} brief={brief} {...(content ? { content } : {})} />
         {lower}
-      </>
+      </SplitLayout>
     );
   }
 
   return (
-    <article aria-labelledby="page-heading">
-      <p className="label">{`Case file ${slug ?? view.caseId}`}</p>
-      <h1 id="page-heading">{view.headline}</h1>
-      <Stamp view={view} />
-      <StampNote view={view} />
-      {connection}
+    <SplitLayout sidebar={sidebar}>
+      <PaneTabs sections={BRIEF_TABS} />
+      <article aria-labelledby="page-heading">
+        <p className="label">{`Case file ${slug ?? view.caseId}`}</p>
+        <h1 id="page-heading">{view.headline}</h1>
+        <Stamp view={view} />
+        <StampNote view={view} />
+        {connection}
 
-      <section aria-labelledby="summary-heading">
-        <h2 id="summary-heading">Summary</h2>
-        <p className="label">Court summary</p>
-        <p>{view.summary}</p>
-        {view.status === 'unverified' && view.stampWithheld.length > 0 ? (
-          <div className="panel">
-            <h3>Why this is not verified</h3>
-            {view.awaitingVerification ? (
-              <p>
-                The verdict says the fix works, and the Judge has not rejected the patch. But the
-                Judge&apos;s own patch check is not in this record yet, and the VERIFIED stamp rests
-                only on that check, never on the verdict&apos;s claim. The stamp appears once the
-                check is recorded and passes.
-              </p>
-            ) : null}
+        <section id="summary" aria-labelledby="summary-heading">
+          <h2 id="summary-heading">Summary</h2>
+          <p className="label">Court summary</p>
+          <p>{view.summary}</p>
+          {view.status === 'unverified' && view.stampWithheld.length > 0 ? (
+            <div className="panel">
+              <h3>Why this is not verified</h3>
+              {view.awaitingVerification ? (
+                <p>
+                  The verdict says the fix works, and the Judge has not rejected the patch. But the
+                  Judge&apos;s own patch check is not in this record yet, and the VERIFIED stamp
+                  rests only on that check, never on the verdict&apos;s claim. The stamp appears
+                  once the check is recorded and passes.
+                </p>
+              ) : null}
+              <ul>
+                {view.stampWithheld.map((reason, i) => (
+                  <li key={i}>{reason}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          <p className="meta muted">Cost: [metric]. Time to verdict: [metric].</p>
+        </section>
+
+        {view.humanReview ? (
+          <section className="panel panel--review" aria-labelledby="review-heading">
+            <h2 id="review-heading">Human review needed</h2>
+            <p>{REVIEW_REASON[view.humanReview.reason]}</p>
+            <p>
+              <span className="label">Recorded detail</span>
+              <br />
+              {view.humanReview.detail}
+            </p>
+            <p>
+              <span className="label">Next steps</span>
+            </p>
             <ul>
-              {view.stampWithheld.map((reason, i) => (
-                <li key={i}>{reason}</li>
+              {view.humanReview.nextSteps.map((step, i) => (
+                <li key={i}>{step}</li>
               ))}
             </ul>
-          </div>
+          </section>
         ) : null}
-        <p className="meta muted">Cost: [metric]. Time to verdict: [metric].</p>
-      </section>
 
-      {view.humanReview ? (
-        <section className="panel panel--review" aria-labelledby="review-heading">
-          <h2 id="review-heading">Human review needed</h2>
-          <p>{REVIEW_REASON[view.humanReview.reason]}</p>
-          <p>
-            <span className="label">Recorded detail</span>
-            <br />
-            {view.humanReview.detail}
-          </p>
-          <p>
-            <span className="label">Next steps</span>
-          </p>
-          <ul>
-            {view.humanReview.nextSteps.map((step, i) => (
-              <li key={i}>{step}</li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      <Courtroom view={view} />
-
-      {lower}
-    </article>
+        {lower}
+      </article>
+    </SplitLayout>
   );
 }
