@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import type { CaseListItem } from './data.js';
-import type { CaseStatus, CaseView } from '../model/caseView.js';
+import type { CaseView } from '../model/caseView.js';
 import { Stamp, StampNote } from './CaseFile.js';
 
 // ── metrics ──────────────────────────────────────────────────────────────────

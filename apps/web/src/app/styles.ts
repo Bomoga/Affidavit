@@ -499,6 +499,50 @@ thead th { font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase
 .dash-brief-link { margin-top: var(--space-5); }
 .dash-brief-link a { text-decoration: none; border-bottom: 1px solid var(--color-border); transition: border-color var(--dur-fast) var(--ease-out); }
 .dash-brief-link a:hover { border-bottom-color: var(--color-accent); }
+
+.run-panel h2 { margin-top: 0; }
+.run-form {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  gap: var(--space-5);
+  align-items: end;
+  margin: var(--space-5) 0 var(--space-4);
+}
+.run-field { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.run-field label { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-muted); }
+.run-field input {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  padding: var(--space-4);
+  border-radius: 0;
+  min-width: 0;
+}
+.run-field input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; border-color: var(--color-focus); }
+.run-hint { margin: 0; font-size: 0.75rem; color: var(--color-muted); }
+.run-submit {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-bg);
+  background: var(--color-accent);
+  border: 1px solid var(--color-bg);
+  padding: var(--space-4) var(--space-6);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+.run-submit:hover:not(:disabled) { background: var(--color-text); border-color: var(--color-bg); }
+.run-submit:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.run-submit:disabled { background: var(--color-surface); color: var(--color-muted); border-color: var(--color-border); cursor: progress; }
+.run-error { margin: var(--space-4) 0 0; color: var(--color-warn); font-family: var(--font-mono); font-size: 0.8125rem; }
+.run-note { margin: var(--space-4) 0 0; font-size: 0.75rem; color: var(--color-muted); }
+.run-repo { overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  .run-form { grid-template-columns: 1fr; }
+}
 `;
 
 export const APP_CSS = `${toCssVariables()}\n${RULES}\n${TERMINAL_CSS}`;
