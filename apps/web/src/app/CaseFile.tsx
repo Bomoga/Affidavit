@@ -2,7 +2,8 @@ import type { Exhibit, TrialEvent } from '@affidavit/contracts';
 import { useId, useState, type ReactNode } from 'react';
 import type { CaseView, DocketEntry, ExhibitView } from '../model/caseView.js';
 import { TerminalWithScrubber, type TerminalBriefProps } from '../terminal/Terminal.js';
-import { Courtroom } from './Courtroom.js';
+import { Courtroom, StageProgress } from './Courtroom.js';
+import { PaneTabs, SplitLayout } from './SplitLayout.js';
 import { REVIEW_REASON, RULE_TEXT, STATUS_STAMP } from './status.js';
 
 // Everything below renders case content (summaries, ids, details) as React text children only.
@@ -279,36 +280,14 @@ const TERMINAL_SECTIONS: readonly (readonly [string, string])[] = [
   ['docket', 'Docket'],
 ];
 
-/** The parts of a case file with no recorded events: summary, seats, then the disclosures. */
-const BRIEF_SECTIONS: readonly (readonly [string, string])[] = [
+/** The parts of a case file with no recorded events: summary, then the disclosures. */
+const BRIEF_TABS: readonly (readonly [string, string])[] = [
   ['summary', 'Summary'],
-  ['courtroom', 'Courtroom'],
   ['exhibits', 'Exhibits'],
   ['docket', 'Docket'],
 ];
 
-/**
- * One sticky strip of jump links over a long record. A case file runs to a dozen panels; without
- * this, reaching the verdict means scrolling past everything else.
- */
-function JumpNav({ sections }: { sections: readonly (readonly [string, string])[] }) {
-  return (
-    <nav className="jump" aria-label="Sections of this case file">
-      <ol className="jump-list">
-        {sections.map(([id, label], i) => (
-          <li key={id}>
-            <a href={`#${id}`}>
-              <span className="jump-n" aria-hidden="true">
-                {String(i + 1).padStart(2, '0')}
-              </span>
-              {label}
-            </a>
-          </li>
-        ))}
-      </ol>
-    </nav>
-  );
-}
+
 
 export function CaseFile({
   view,
@@ -357,6 +336,13 @@ export function CaseFile({
     </>
   );
 
+  const sidebar = (
+    <>
+      <Courtroom view={view} />
+      <StageProgress view={view} />
+    </>
+  );
+
   // With the recorded events the dense terminal is the whole top of the page. Its own title is the
   // h1, and what used to sit above it (headline, summary, review notes) is its Brief panel.
   if (events) {
@@ -383,17 +369,17 @@ export function CaseFile({
       ...(connection ? { connection } : {}),
     };
     return (
-      <>
-        <JumpNav sections={TERMINAL_SECTIONS} />
+      <SplitLayout sidebar={sidebar}>
+        <PaneTabs sections={TERMINAL_SECTIONS} />
         <TerminalWithScrubber events={events} brief={brief} {...(content ? { content } : {})} />
         {lower}
-      </>
+      </SplitLayout>
     );
   }
 
   return (
-    <>
-      <JumpNav sections={BRIEF_SECTIONS} />
+    <SplitLayout sidebar={sidebar}>
+      <PaneTabs sections={BRIEF_TABS} />
       <article aria-labelledby="page-heading">
         <p className="label">{`Case file ${slug ?? view.caseId}`}</p>
         <h1 id="page-heading">{view.headline}</h1>
@@ -446,10 +432,8 @@ export function CaseFile({
           </section>
         ) : null}
 
-        <Courtroom view={view} />
-
         {lower}
       </article>
-    </>
+    </SplitLayout>
   );
 }

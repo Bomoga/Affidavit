@@ -43,12 +43,12 @@ main:focus { outline: none; }
   align-items: center;
   gap: var(--space-6);
   height: 3.5rem;
-  max-width: 62rem;
+  max-width: 72rem;
   margin: 0 auto;
   padding: 0 var(--space-6);
 }
 .site-footer, main {
-  max-width: 62rem;
+  max-width: 72rem;
   margin: 0 auto;
   padding: 0 var(--space-6) var(--space-6);
 }
@@ -307,6 +307,86 @@ thead th { font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase
 .connection-row button:hover { border-color: var(--color-text); background: var(--color-raised); }
 .site-footer { color: var(--color-muted); font-size: 0.875rem; border-top: 1px solid var(--color-border); margin-top: var(--space-9); padding-top: var(--space-5); }
 .site-footer p { margin: 0; }
+
+/* ── Split layout: courtroom sidebar + case content (mockup 3) ── */
+/* Case pane is first in the DOM so its h1 precedes the sidebar's h2 (no heading skip). */
+.split-layout {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  grid-template-areas: "sidebar content";
+  min-height: calc(100vh - 3.5rem);
+}
+.courtroom-pane {
+  grid-area: sidebar;
+  position: sticky;
+  top: 3.5rem;
+  height: calc(100vh - 3.5rem);
+  border-right: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-6) var(--space-5);
+  overflow-y: auto;
+  animation: sidebar-in var(--dur-slow) var(--ease-out);
+}
+@keyframes sidebar-in {
+  from { opacity: 0; transform: translateY(0.5rem); }
+  to { opacity: 1; transform: none; }
+}
+.courtroom-pane .courtroom { margin: 0 0 var(--space-5); }
+.courtroom-pane .courtroom h2 { font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; margin: 0 0 var(--space-3); }
+.courtroom-pane .courtroom-now { margin: 0 0 var(--space-4); font-size: 0.875rem; }
+.courtroom-pane .seats { flex-direction: column; flex-wrap: nowrap; gap: var(--space-2); }
+.courtroom-pane .seat { font-size: 0.75rem; padding: var(--space-2) var(--space-4); }
+.case-pane { grid-area: content; padding: var(--space-6) var(--space-7) var(--space-9); min-width: 0; animation: case-in var(--dur-slow) var(--ease-out) backwards; }
+.case-pane .term { margin-inline: 0; }
+@keyframes case-in {
+  from { opacity: 0; transform: translateX(1rem); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Stage progress bar in the sidebar */
+.stage-progress { margin-top: auto; padding-top: var(--space-6); border-top: 1px solid var(--color-border); }
+.stage-progress .label { margin: 0 0 var(--space-3); font-size: 0.625rem; letter-spacing: 0.1em; }
+.stage-bar { display: flex; gap: 2px; height: 4px; }
+.stage-seg { flex: 1; background: var(--color-border); }
+.stage-seg--done { background: var(--color-text); }
+.stage-seg--active { background: var(--color-term-amber); animation: stage-pulse 2s var(--ease-out) infinite; }
+@keyframes stage-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+.stage-progress-label { font-family: var(--font-mono); font-size: 0.6875rem; color: var(--color-muted); margin: var(--space-3) 0 0; }
+.stage-current { color: var(--color-term-amber); font-weight: 700; }
+
+/* Tab navigation (replaces JumpNav) */
+.pane-tabs {
+  display: flex;
+  gap: 0;
+  margin-bottom: var(--space-5);
+  border-bottom: 1px solid var(--color-border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pane-tabs::-webkit-scrollbar { display: none; }
+.pane-tabs a {
+  display: inline-block;
+  padding: var(--space-3) var(--space-5);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  color: var(--color-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+.pane-tabs a:hover { color: var(--color-text); }
+.pane-tabs a.active { color: var(--color-text); border-bottom-color: var(--color-accent); }
+
+/* Mobile: sidebar collapses above content */
+@media (max-width: 47.99rem) {
+  .split-layout { grid-template-columns: 1fr; grid-template-areas: "sidebar" "content"; }
+  .courtroom-pane { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--color-border); overflow-y: visible; }
+  .stage-progress { margin-top: 0; }
+  .case-pane { padding: var(--space-6) var(--space-6) var(--space-9); }
+}
 @media (prefers-reduced-motion: no-preference) {
   .jump { transition: box-shadow var(--dur-fast) var(--ease-out); }
 }
