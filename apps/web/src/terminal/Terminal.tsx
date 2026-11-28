@@ -470,7 +470,7 @@ function ExhibitBlock({ row }: { row: EvidenceRow }) {
     row.egressAttempts !== undefined ||
     row.durationMs !== undefined;
   return (
-    <div className="term-exhibit">
+    <div className={`term-exhibit term-exhibit--${agentLook(row.author).cls}`}>
       <div className="term-exhibit-head">
         <SubHeading className="term-id">{row.id}</SubHeading>
         <span className="term-kind">{pick(KIND_LABEL, row.kind, row.kind)}</span>

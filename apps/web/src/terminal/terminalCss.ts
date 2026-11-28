@@ -320,10 +320,36 @@ export const TERMINAL_CSS = `
 }
 
 /* EVIDENCE */
+.term-exhibit {
+  position: relative;
+  padding-left: var(--space-4);
+  border-left: 2px solid var(--term-hue);
+  animation: exhibit-in var(--dur-base) var(--ease-out) backwards;
+  transition: border-left-color var(--dur-fast) var(--ease-out);
+}
 .term-exhibit + .term-exhibit { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--color-border); }
+.term-exhibit:hover { border-left-color: var(--color-text); }
+.term-exhibit:nth-child(2) { animation-delay: 60ms; }
+.term-exhibit:nth-child(3) { animation-delay: 120ms; }
+.term-exhibit:nth-child(n + 4) { animation-delay: 180ms; }
+@keyframes exhibit-in {
+  from { opacity: 0; transform: translateY(0.375rem); }
+  to { opacity: 1; transform: none; }
+}
+/* Each exhibit's left border carries its author's hue. */
+.term-exhibit--defense { --term-hue: var(--color-term-cyan); }
+.term-exhibit--prosecution { --term-hue: var(--color-term-violet); }
+.term-exhibit--remedy { --term-hue: var(--color-term-yellow); }
+.term-exhibit--judge { --term-hue: var(--color-term-amber); }
+.term-exhibit--juror { --term-hue: var(--color-text); }
+.term-exhibit--stenographer, .term-exhibit--unknown { --term-hue: var(--color-muted); }
 .term-exhibit-head, .term-round-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-5); margin-bottom: var(--space-1); }
 .term-exhibit-head .term-id { font-weight: 700; }
-.term-exhibit-head .term-state, .term-round-head .term-state { margin-left: auto; }
+.term-exhibit-head .term-state, .term-round-head .term-state { margin-left: auto; animation: state-pop var(--dur-base) var(--ease-spring) backwards; animation-delay: var(--dur-fast); }
+@keyframes state-pop {
+  from { opacity: 0; transform: scale(0.7); }
+  to { opacity: 1; transform: none; }
+}
 .term-kind { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.75rem; color: var(--color-muted); }
 .term-exhibit-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2) var(--space-6); align-items: start; }
 .term .term-matrix { width: auto; }
@@ -332,13 +358,31 @@ export const TERMINAL_CSS = `
 .term .term-matrix .term-matrix-variant { text-align: left; border-left: 1px dotted var(--color-border); color: var(--color-text); }
 .term .term-matrix .term-matrix-first, .term .term-matrix .term-norun { border-left: 1px dotted var(--color-border); }
 .term .term-matrix tbody th { color: var(--color-muted); }
+/* Run matrix rows slide in from the left, staggered. */
+.term .term-matrix tbody tr { animation: matrix-row-in var(--dur-base) var(--ease-out) backwards; }
+.term .term-matrix tbody tr:nth-child(2) { animation-delay: 80ms; }
+.term .term-matrix tbody tr:nth-child(3) { animation-delay: 160ms; }
+.term .term-matrix tbody tr:nth-child(n + 4) { animation-delay: 240ms; }
+@keyframes matrix-row-in {
+  from { opacity: 0; transform: translateX(0.375rem); }
+  to { opacity: 1; transform: none; }
+}
 .term-norun { text-align: center; color: var(--color-muted); }
-.term-facts { display: flex; flex-wrap: wrap; gap: 0 2ch; }
+.term-facts { display: flex; flex-wrap: wrap; gap: 0 2ch; animation: facts-fade-in var(--dur-base) var(--ease-out) backwards; animation-delay: var(--dur-base); }
+@keyframes facts-fade-in { from { opacity: 0; } to { opacity: 1; } }
 .term-facts > div { display: flex; align-items: baseline; gap: var(--space-4); }
 .term-kv > div { display: contents; }
 .term-facts-line { margin-left: var(--space-4); }
 .term-family { display: inline-flex; flex-wrap: wrap; gap: 1px; vertical-align: bottom; }
-.term-cell { display: inline-block; min-width: 1.125rem; text-align: center; font-weight: 700; font-size: 0.75rem; }
+.term-cell { display: inline-block; min-width: 1.125rem; text-align: center; font-weight: 700; font-size: 0.75rem; animation: cell-pop var(--dur-base) var(--ease-spring) backwards; }
+.term-cell:nth-child(2) { animation-delay: 30ms; }
+.term-cell:nth-child(3) { animation-delay: 60ms; }
+.term-cell:nth-child(4) { animation-delay: 90ms; }
+.term-cell:nth-child(n + 5) { animation-delay: 120ms; }
+@keyframes cell-pop {
+  from { opacity: 0; transform: scale(0.3); }
+  to { opacity: 1; transform: none; }
+}
 .term-cell--pass { background: var(--color-term-add-bg); color: var(--color-term-pos); }
 .term-cell--fail { background: var(--color-term-del-bg); color: var(--color-term-neg); }
 
