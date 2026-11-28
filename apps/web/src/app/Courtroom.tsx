@@ -54,7 +54,7 @@ export function Courtroom({ view }: { view: CaseView }) {
       ? COURTROOM_STATE[stage]
       : undefined;
   return (
-    <section className="courtroom" aria-labelledby="courtroom-heading">
+    <section className="courtroom" aria-labelledby="courtroom-heading" id="courtroom">
       <h2 id="courtroom-heading">Courtroom</h2>
       <p className="courtroom-now">
         <span className="label">Who has the floor</span>

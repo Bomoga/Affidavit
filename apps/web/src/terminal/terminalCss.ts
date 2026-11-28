@@ -48,8 +48,8 @@ export const TERMINAL_CSS = `
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--space-1) 2ch;
-  padding: var(--space-2) var(--space-4);
+  gap: var(--space-2) 2ch;
+  padding: var(--space-3) var(--space-5);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-top: 2px solid var(--color-term-amber);
@@ -92,20 +92,42 @@ export const TERMINAL_CSS = `
   color: var(--color-text);
   border: 1px solid var(--color-border);
   cursor: pointer;
-  transition: border-color var(--dur-instant) var(--ease-out);
+  transition: border-color var(--dur-instant) var(--ease-out), background var(--dur-instant) var(--ease-out), transform var(--dur-instant) var(--ease-out);
 }
-.term-scrub button:hover { border-color: var(--color-text); }
+.term-scrub button:hover:not(:disabled) { border-color: var(--color-text); background: var(--color-raised); }
+.term-scrub button:active:not(:disabled) { transform: translateY(1px); }
 .term-scrub button:disabled { color: var(--color-muted); border-style: dotted; cursor: default; }
 
 /* Brief: headline, summary and review notes, above the grid */
-.term-brief { margin-top: var(--space-4); }
+.term-brief { margin-top: var(--space-5); }
+/* The summary is prose, not record: it is the one paragraph read for meaning, not scanned. */
+.term-summary { font-family: var(--font-prose); font-size: 1rem; line-height: 1.6; max-width: 68ch; color: var(--color-text); }
 .term-brief-review { margin-top: var(--space-3); padding: var(--space-2) var(--space-4); border: 1px solid var(--color-warn); }
 .term-brief-review-title { font-weight: 700; color: var(--color-warn); }
 
 /* Grid of panels */
-.term-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); margin-top: var(--space-4); align-items: stretch; }
-.term-panel { display: flex; flex-direction: column; min-width: 0; }
-.term-box { flex: 1 1 auto; min-width: 0; background: var(--color-bg); border: 1px solid var(--color-border); }
+.term-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); margin-top: var(--space-5); align-items: stretch; }
+.term-panel { display: flex; flex-direction: column; min-width: 0; animation: term-panel-in var(--dur-slow) var(--ease-out) backwards; }
+.term-panel:nth-child(2) { animation-delay: 40ms; }
+.term-panel:nth-child(3) { animation-delay: 80ms; }
+.term-panel:nth-child(4) { animation-delay: 120ms; }
+.term-panel:nth-child(5) { animation-delay: 160ms; }
+.term-panel:nth-child(6) { animation-delay: 200ms; }
+.term-panel:nth-child(7) { animation-delay: 240ms; }
+.term-panel:nth-child(8) { animation-delay: 280ms; }
+.term-panel:nth-child(9) { animation-delay: 320ms; }
+@keyframes term-panel-in {
+  from { opacity: 0; transform: translateY(0.5rem); }
+  to { opacity: 1; transform: none; }
+}
+.term-box {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+.term-panel:hover .term-box { border-color: var(--color-muted); }
 .term-bar {
   display: flex;
   justify-content: space-between;
@@ -117,7 +139,7 @@ export const TERMINAL_CSS = `
 }
 .term .term-bar h2, .term .term-bar h3 { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-term-amber); }
 .term-bar-meta { font-size: 0.75rem; text-align: right; color: var(--color-muted); }
-.term-body { padding: var(--space-3) var(--space-4); min-width: 0; }
+.term-body { padding: var(--space-4) var(--space-5); min-width: 0; }
 .term-panel--noted .term-body { padding-bottom: var(--space-5); }
 .term-scroll { position: relative; overflow-x: auto; max-width: 100%; }
 .term-box { position: relative; overflow: hidden; }
@@ -136,6 +158,9 @@ export const TERMINAL_CSS = `
 .term tfoot th, .term tfoot td { font-weight: 700; }
 .term tfoot tr:first-child th, .term tfoot tr:first-child td { border-top: 1px solid var(--color-border); }
 .term tfoot th { color: var(--color-term-amber); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }
+/* A row is the unit you read across a wide table; the tint keeps your eye on the line. */
+.term tbody tr { transition: background-color var(--dur-fast) var(--ease-out); }
+.term tbody tr:hover { background: var(--color-surface); }
 
 /* Shared cells and tags */
 .term-res { font-weight: 700; letter-spacing: 0.04em; }
@@ -178,21 +203,65 @@ export const TERMINAL_CSS = `
 /* 14ch fits the longest cell ("08 □ PENDING", "PROSECUTION") in the record face without a wrap. */
 .term-rail { display: grid; grid-template-columns: repeat(auto-fit, minmax(14ch, 1fr)); gap: var(--space-2) 0; }
 .term-rail-item {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
   padding: var(--space-1) var(--space-3);
-  border-top: 2px solid var(--color-border);
   border-left: 1px dotted var(--color-border);
   color: var(--color-muted);
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+/* The stage rule draws itself left to right as the rail arrives, one cell after another. */
+.term-rail-item::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: var(--color-border);
+  transform-origin: left center;
+  animation: rail-rule var(--dur-slow) var(--ease-out) backwards;
+}
+.term-rail-item:nth-child(2)::before { animation-delay: 40ms; }
+.term-rail-item:nth-child(3)::before { animation-delay: 80ms; }
+.term-rail-item:nth-child(4)::before { animation-delay: 120ms; }
+.term-rail-item:nth-child(5)::before { animation-delay: 160ms; }
+.term-rail-item:nth-child(6)::before { animation-delay: 200ms; }
+.term-rail-item:nth-child(7)::before { animation-delay: 240ms; }
+.term-rail-item:nth-child(8)::before { animation-delay: 280ms; }
+.term-rail-item:nth-child(9)::before { animation-delay: 320ms; }
+.term-rail-item:nth-child(10)::before { animation-delay: 360ms; }
+.term-rail-item:nth-child(n + 11)::before { animation-delay: 400ms; }
+@keyframes rail-rule {
+  from { transform: scaleX(0); }
+  to { transform: none; }
 }
 .term-rail-top { display: flex; gap: var(--space-3); font-size: 0.75rem; }
 .term-rail-state { text-transform: uppercase; letter-spacing: 0.06em; }
 .term-rail-name { font-weight: 700; letter-spacing: 0.01em; text-transform: uppercase; overflow-wrap: anywhere; }
 .term-rail-meta { font-size: 0.75rem; }
-.term-rail-item--done { border-top: 2px solid var(--color-text); color: var(--color-text); }
+.term-rail-item--done { color: var(--color-text); }
+.term-rail-item--done::before { background: var(--color-text); }
 .term-rail-item--done .term-rail-top, .term-rail-item--done .term-rail-meta { color: var(--color-muted); }
-.term-rail-item--active { background: var(--color-raised); border-top: 2px solid var(--color-term-amber); color: var(--color-term-amber); }
+.term-rail-item--active { background: var(--color-raised); color: var(--color-term-amber); }
+.term-rail-item--active::before { background: var(--color-term-amber); }
+/* A block cursor blinks four times when the floor moves, then holds solid. */
+.term-rail-item--active .term-rail-state::after {
+  content: "";
+  display: inline-block;
+  width: 0.5ch;
+  height: 0.8em;
+  margin-left: var(--space-2);
+  vertical-align: -0.05em;
+  background: var(--color-term-amber);
+  animation: rail-cursor 1s var(--ease-blink) 4;
+}
+@keyframes rail-cursor {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
 
 /* EVIDENCE */
 .term-exhibit + .term-exhibit { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--color-border); }
@@ -298,7 +367,9 @@ export const TERMINAL_CSS = `
   border-radius: 0.125rem 0.625rem 0.625rem 0.625rem;
   box-shadow: 0.1875rem 0.1875rem 0 var(--color-bg);
   animation: term-bubble-in var(--dur-base) var(--ease-out);
+  transition: transform var(--dur-fast) var(--ease-out);
 }
+.term-bubble:hover { transform: translateY(-0.125rem); }
 .term-bubble::before {
   content: "";
   position: absolute;

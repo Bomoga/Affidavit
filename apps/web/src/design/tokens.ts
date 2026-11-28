@@ -1,17 +1,19 @@
-// High-contrast technical terminal: true black ground, off-white type, one green accent,
+// High-contrast technical terminal on a deep charcoal ground, off-white type, one green accent,
 // monospace record. DESIGN.md at the repo root is the source of truth for every value here.
 // Every text and border pairing is checked against WCAG AA in tokens.test.ts.
 
 export const TOKENS = {
   color: {
-    bg: '#000000',
-    surface: '#0d100e',
+    // A deep warm charcoal, not true black: pure black behind off-white type halates and tires
+    // the eye over a long record. Still dark enough to keep every ratio above AA.
+    bg: '#0b0d0c',
+    surface: '#121614',
     // Bubbles and the active stage cell: anything that floats above a panel.
-    raised: '#181c19',
+    raised: '#1b211d',
     // Panel outlines, control boundaries and row separators. Clears 3:1 on every ground.
-    border: '#66716a',
-    text: '#e8e6e1',
-    muted: '#9aa09b',
+    border: '#6b766e',
+    text: '#e4e1da',
+    muted: '#a4aaa4',
     accent: '#3ddc84',
     focus: '#3ddc84',
     warn: '#e0b04a',
@@ -42,18 +44,22 @@ export const TOKENS = {
     8: '2rem',
     9: '3rem',
   },
-  // One terminal line.
-  row: '1.125rem',
+  // One terminal line. 20px rather than 18px: a dense table is still a dense table, but the
+  // extra 2px keeps a long record from reading as a wall.
+  row: '1.25rem',
   duration: {
     instant: '80ms',
     fast: '140ms',
     base: '240ms',
+    slow: '420ms',
     stamp: '180ms',
     tick: '600ms',
   },
   ease: {
     out: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
     in: 'cubic-bezier(0.6, 0, 0.9, 0.3)',
+    // A small overshoot for things that arrive and want to be noticed: the stamp, a panel.
+    spring: 'cubic-bezier(0.34, 1.4, 0.64, 1)',
     linear: 'linear',
     blink: 'steps(1, end)',
   },

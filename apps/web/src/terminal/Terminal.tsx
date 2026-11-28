@@ -312,6 +312,7 @@ function Panel({
     <section
       className={`term-panel term-panel--${id}${bubbles.length > 0 ? ' term-panel--noted' : ''}`}
       aria-labelledby={headingId}
+      id={`panel-${id}`}
     >
       <div className="term-box">
         <div className="term-bar">
@@ -1107,14 +1108,14 @@ export function TerminalBrief({ brief, uid }: { brief: TerminalBriefProps; uid: 
   const headingId = `${uid}-brief`;
   const review = brief.humanReview;
   return (
-    <section className="term-brief" aria-labelledby={headingId}>
+    <section className="term-brief" aria-labelledby={headingId} id="panel-brief">
       <div className="term-box">
         <div className="term-bar">
           <PanelHeading id={headingId}>Summary</PanelHeading>
           <p className="term-bar-meta">{`Cost: ${METRIC}. Time to verdict: ${METRIC}.`}</p>
         </div>
         <div className="term-body">
-          <p>{brief.summary}</p>
+          <p className="term-summary">{brief.summary}</p>
           {brief.connection}
           {brief.notVerified ? (
             <>

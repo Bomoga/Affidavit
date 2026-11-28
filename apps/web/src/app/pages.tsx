@@ -15,6 +15,20 @@ import { useSourceConfig, useTrialStream } from './source.js';
 
 const caseApi = getRouteApi('/cases/$caseId');
 
+/** Where this case sits: the docket is one link away, and the case id is the current page. */
+function CaseCrumbs({ caseId }: { caseId: string }) {
+  return (
+    <nav className="crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li>
+          <Link to="/">Case files</Link>
+        </li>
+        <li aria-current="page">{caseId}</li>
+      </ol>
+    </nav>
+  );
+}
+
 function useDocumentTitle(title: string) {
   useEffect(() => {
     document.title = title;
@@ -128,19 +142,22 @@ function LiveCasePage({
   // The server said no such case (or no access to it); say so plainly and do not retry.
   if (snapshot.status === 'not-found') return <NotFoundPage />;
   return (
-    <CaseFile
-      view={view}
-      slug={caseId}
-      events={snapshot.events}
-      connection={
-        <ConnectionStatus
-          status={snapshot.status}
-          dropped={snapshot.invalidCount}
-          tooLong={snapshot.tooLong}
-          onRetry={retry}
-        />
-      }
-    />
+    <>
+      <CaseCrumbs caseId={caseId} />
+      <CaseFile
+        view={view}
+        slug={caseId}
+        events={snapshot.events}
+        connection={
+          <ConnectionStatus
+            status={snapshot.status}
+            dropped={snapshot.invalidCount}
+            tooLong={snapshot.tooLong}
+            onRetry={retry}
+          />
+        }
+      />
+    </>
   );
 }
 
@@ -170,12 +187,15 @@ function FixtureCasePage({ caseId }: { caseId: string }) {
       </>
     );
   return (
-    <CaseFile
-      view={q.data}
-      slug={caseId}
-      events={getCaseEvents(caseId) ?? []}
-      content={getCaseExhibits(caseId)}
-    />
+    <>
+      <CaseCrumbs caseId={caseId} />
+      <CaseFile
+        view={q.data}
+        slug={caseId}
+        events={getCaseEvents(caseId) ?? []}
+        content={getCaseExhibits(caseId)}
+      />
+    </>
   );
 }
 

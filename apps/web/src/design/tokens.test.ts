@@ -30,17 +30,17 @@ describe('case-file palette meets WCAG AA', () => {
   // The contrast table in DESIGN.md section 3.4, to two decimals. A token that is not asserted
   // here is not a token: change the value, and this table and DESIGN.md change with it.
   const table: readonly (readonly [keyof typeof c, number, number, number])[] = [
-    ['text', 16.84, 15.34, 13.81],
-    ['muted', 7.88, 7.18, 6.46],
-    ['accent', 11.77, 10.72, 9.65],
-    ['warn', 10.48, 9.55, 8.6],
-    ['term-amber', 10.36, 9.44, 8.5],
-    ['term-pos', 11.47, 10.45, 9.41],
-    ['term-neg', 8.25, 7.51, 6.77],
-    ['term-cyan', 10.76, 9.81, 8.83],
-    ['term-violet', 9.55, 8.7, 7.83],
-    ['term-yellow', 13.66, 12.45, 11.21],
-    ['border', 4.14, 3.77, 3.39],
+    ['text', 14.93, 13.98, 12.55],
+    ['muted', 8.23, 7.7, 6.92],
+    ['accent', 10.93, 10.23, 9.18],
+    ['warn', 9.73, 9.11, 8.17],
+    ['term-amber', 9.62, 9.01, 8.08],
+    ['term-pos', 10.65, 9.97, 8.95],
+    ['term-neg', 7.66, 7.17, 6.43],
+    ['term-cyan', 9.99, 9.35, 8.4],
+    ['term-violet', 8.87, 8.3, 7.45],
+    ['term-yellow', 12.68, 11.87, 10.66],
+    ['border', 4.12, 3.86, 3.46],
   ];
 
   it.each(table)('%s matches the documented ratios and clears its floor', (name, ...ratios) => {
@@ -53,8 +53,8 @@ describe('case-file palette meets WCAG AA', () => {
   });
 
   it('keeps diff rows readable on their tinted grounds', () => {
-    expect(contrastRatio(c.text, c['term-add-bg'])).toBeCloseTo(12.43, 2);
-    expect(contrastRatio(c.text, c['term-del-bg'])).toBeCloseTo(13.36, 2);
+    expect(contrastRatio(c.text, c['term-add-bg'])).toBeCloseTo(11.87, 2);
+    expect(contrastRatio(c.text, c['term-del-bg'])).toBeCloseTo(12.76, 2);
     expect(contrastRatio(c['term-pos'], c['term-add-bg'])).toBeCloseTo(8.47, 2);
     expect(contrastRatio(c['term-neg'], c['term-del-bg'])).toBeCloseTo(6.54, 2);
   });
@@ -94,9 +94,10 @@ describe('case-file palette meets WCAG AA', () => {
 });
 
 describe('case-file aesthetic', () => {
-  it('uses a true black background and off-white type', () => {
-    expect(TOKENS.color.bg).toBe('#000000');
-    expect(contrastRatio(TOKENS.color.text, '#ffffff')).toBeLessThan(1.3);
+  it('uses a deep charcoal ground and off-white type', () => {
+    // Charcoal rather than pure black: black behind off-white type halates over a long record.
+    expect(TOKENS.color.bg).toBe('#0b0d0c');
+    expect(contrastRatio(TOKENS.color.text, '#ffffff')).toBeLessThan(1.35);
   });
 
   it('uses a monospace stack for the record and a separate prose face', () => {
