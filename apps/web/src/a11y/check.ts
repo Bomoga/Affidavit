@@ -194,7 +194,7 @@ function readDecls(selector: string, decl: string, out: string[]): Decls {
 
 function checkCss(css: string, out: string[]): void {
   const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  const grounds = [TOKENS.color.bg, TOKENS.color.surface];
+  const grounds = [TOKENS.color.bg, TOKENS.color.surface, TOKENS.color.raised];
   for (const m of stripped.matchAll(/--color-([a-z0-9-]+)/g))
     if (!(m[1] && m[1] in TOKENS.color)) out.push('unknown color token --color-' + (m[1] ?? ''));
   for (const m of stripped.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {

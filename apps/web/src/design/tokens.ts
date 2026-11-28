@@ -1,17 +1,22 @@
-// Case-file aesthetic: near-black ground, off-white type, one green accent,
-// monospace labels. Every text pairing is checked against WCAG AA in tokens.test.ts.
+// High-contrast technical terminal: true black ground, off-white type, one green accent,
+// monospace record. DESIGN.md at the repo root is the source of truth for every value here.
+// Every text and border pairing is checked against WCAG AA in tokens.test.ts.
 
 export const TOKENS = {
   color: {
-    bg: '#0b0d0c',
-    surface: '#131615',
+    bg: '#000000',
+    surface: '#0d100e',
+    // Bubbles and the active stage cell: anything that floats above a panel.
+    raised: '#181c19',
+    // Panel outlines, control boundaries and row separators. Clears 3:1 on every ground.
+    border: '#66716a',
     text: '#e8e6e1',
     muted: '#9aa09b',
     accent: '#3ddc84',
     focus: '#3ddc84',
     warn: '#e0b04a',
     // Trial terminal (L3-13): data colors and one hue per agent. All are light enough to pass
-    // AA as text on bg and surface; the two *-bg tokens are row grounds for diff lines.
+    // AA as text on every ground; the two *-bg tokens are row grounds for diff lines.
     'term-amber': '#f5a623',
     'term-pos': '#5fd68a',
     'term-neg': '#ff7a6b',
@@ -22,8 +27,35 @@ export const TOKENS = {
     'term-del-bg': '#321614',
   },
   font: {
-    mono: "ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace",
-    body: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+    mono: "'IBM Plex Mono', ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace",
+    prose: "'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif",
+  },
+  // 4px base with 2px and 6px half steps for table cells.
+  space: {
+    1: '0.125rem',
+    2: '0.25rem',
+    3: '0.375rem',
+    4: '0.5rem',
+    5: '0.75rem',
+    6: '1rem',
+    7: '1.5rem',
+    8: '2rem',
+    9: '3rem',
+  },
+  // One terminal line.
+  row: '1.125rem',
+  duration: {
+    instant: '80ms',
+    fast: '140ms',
+    base: '240ms',
+    stamp: '180ms',
+    tick: '600ms',
+  },
+  ease: {
+    out: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+    in: 'cubic-bezier(0.6, 0, 0.9, 0.3)',
+    linear: 'linear',
+    blink: 'steps(1, end)',
   },
   stamp: {
     borderWidth: '1px',
@@ -36,7 +68,14 @@ export function toCssVariables(): string {
   for (const [name, value] of Object.entries(TOKENS.color))
     lines.push(`  --color-${name}: ${value};`);
   lines.push(`  --font-mono: ${TOKENS.font.mono};`);
-  lines.push(`  --font-body: ${TOKENS.font.body};`);
+  lines.push(`  --font-prose: ${TOKENS.font.prose};`);
+  for (const [name, value] of Object.entries(TOKENS.space))
+    lines.push(`  --space-${name}: ${value};`);
+  lines.push(`  --row: ${TOKENS.row};`);
+  for (const [name, value] of Object.entries(TOKENS.duration))
+    lines.push(`  --dur-${name}: ${value};`);
+  for (const [name, value] of Object.entries(TOKENS.ease))
+    lines.push(`  --ease-${name}: ${value};`);
   lines.push(`  --stamp-border-width: ${TOKENS.stamp.borderWidth};`);
   return [
     ':root {',

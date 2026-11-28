@@ -114,7 +114,7 @@ describe('live case page', () => {
   it('lists no fixtures in live mode', async () => {
     renderApp('/', live(createFakeTransport({ events: GATE })));
     expect(await screen.findByText(/no list of cases/)).toBeTruthy();
-    expect(screen.queryByRole('list', { name: 'Case files' })).toBeNull();
+    expect(screen.queryByRole('table', { name: 'Case files' })).toBeNull();
   });
 
   it('shows Prosecution counterexamples and objections, with the exhibit one click deeper', async () => {
@@ -213,7 +213,7 @@ describe('source selection from env', () => {
         name: 'Live API URL is missing or not allowed',
       }),
     ).toBeTruthy();
-    expect(screen.queryByRole('list', { name: 'Case files' })).toBeNull();
+    expect(screen.queryByRole('table', { name: 'Case files' })).toBeNull();
     expect(checkAccessibility(container, APP_CSS)).toEqual([]);
     expect(container.textContent).not.toContain('—');
   });

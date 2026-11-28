@@ -127,7 +127,7 @@ Phase 0 installs these in one batch so lanes never fight over `pnpm-lock.yaml`. 
 | Lead | `zod`, a Zod to JSON Schema exporter, `@opentelemetry/api` |
 | 1 | `web-tree-sitter` plus JavaScript and TypeScript grammars (or native `tree-sitter`; decide in L1-01), a SARIF types package, `drizzle-orm`, `drizzle-kit`, `pg`, `graphile-worker`, `fastify` and its official cors, helmet, rate-limit, cookie, and csrf plugins, `@octokit/app`, `@octokit/webhooks`, a CLI parser (`commander` or `citty`), `simple-git` or plain `git` via `execFile` |
 | 2 | A Docker Engine API client (`dockerode`), an S3 client (`@aws-sdk/client-s3`), in-toto statement types or hand-rolled types, `tar-stream` |
-| 3 | `@anthropic-ai/claude-agent-sdk`, `react`, `react-dom`, `vite`, `@vitejs/plugin-react`, `@tanstack/react-router`, `@tanstack/react-query`, `@modelcontextprotocol/sdk`, Testing Library for React |
+| 3 | `@anthropic-ai/claude-agent-sdk`, `react`, `react-dom`, `vite`, `@vitejs/plugin-react`, `@tanstack/react-router`, `@tanstack/react-query`, `@modelcontextprotocol/sdk`, Testing Library for React, `@fontsource/ibm-plex-mono` and `@fontsource/atkinson-hyperlegible-next` (the two faces in DESIGN.md section 4, added after Phase 0) |
 
 System tools (not npm): Semgrep, CodeQL, OSV-Scanner, gitleaks as pinned images (Lane 1); gVisor `runsc` and cosign on the sandbox host (Lane 2).
 

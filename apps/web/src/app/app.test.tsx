@@ -31,7 +31,7 @@ describe('case list route', () => {
   it('lists every fixture with a link to its case file', async () => {
     renderApp('/');
     expect(await screen.findByRole('heading', { level: 1, name: 'Case files' })).toBeTruthy();
-    const list = await screen.findByRole('list', { name: 'Case files' });
+    const list = await screen.findByRole('table', { name: 'Case files' });
     const links = within(list).getAllByRole('link');
     expect(links.map((l) => l.textContent)).toEqual(['escalated-001', 'nodegoat-sqli-001']);
     expect(links.map((l) => l.getAttribute('href'))).toEqual([

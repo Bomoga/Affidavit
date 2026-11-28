@@ -36,7 +36,6 @@ export function CaseListPage() {
   if (live)
     return (
       <>
-        <p className="label">Affidavit</p>
         <h1 id="page-heading">Case files</h1>
         <p>
           This view is connected to the live API, which has no list of cases. Open a case by its
@@ -46,7 +45,6 @@ export function CaseListPage() {
     );
   return (
     <>
-      <p className="label">Affidavit</p>
       <h1 id="page-heading">Case files</h1>
       <p className="muted">
         Each case file records what the Court found, what the Judge admitted, and whether a fix was
@@ -57,18 +55,34 @@ export function CaseListPage() {
       ) : q.isError ? (
         <p role="alert">The case files could not be loaded.</p>
       ) : (
-        <ul className="case-list" aria-label="Case files">
-          {q.data.map(({ slug, view }) => (
-            <li key={slug}>
-              <Link to="/cases/$caseId" params={{ caseId: slug }} className="mono">
-                {slug}
-              </Link>
-              <p>{view.headline}</p>
-              <Stamp view={view} />
-              <StampNote view={view} />
-            </li>
-          ))}
-        </ul>
+        // A docket, not a grid of cards: one row per case, the stamp in the last column.
+        <div className="table-wrap">
+          <table className="case-table" aria-label="Case files">
+            <thead>
+              <tr>
+                <th scope="col">Case</th>
+                <th scope="col">Finding</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {q.data.map(({ slug, view }) => (
+                <tr key={slug}>
+                  <th scope="row">
+                    <Link to="/cases/$caseId" params={{ caseId: slug }} className="mono">
+                      {slug}
+                    </Link>
+                  </th>
+                  <td>{view.headline}</td>
+                  <td className="case-status">
+                    <Stamp view={view} />
+                    <StampNote view={view} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </>
   );
