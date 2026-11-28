@@ -30,8 +30,28 @@ function preloadFont(file: RegExp): Plugin {
   };
 }
 
+// In the preview the API and web app are on different host ports, which are different sites
+// (the base domain is on the Public Suffix List). SameSite=Lax session cookies do not travel on
+// cross-site fetch requests, so the Vite dev server proxies the API under /api on the web app's
+// own origin. The API sees same-origin requests and the session cookie works. Gate on the
+// preview flag so local development (pnpm dev) is unaffected.
+const previewMode = process.env.BASE44_PREVIEW_MODE === '1';
+const proxyTarget = process.env.VITE_AFFIDAVIT_API_PROXY_TARGET || 'http://api:8000';
+
 export default defineConfig({
   plugins: [react(), preloadFont(/ibm-plex-mono-latin-400-normal-[\w-]+\.woff2$/)],
+  ...(previewMode
+    ? {
+        server: {
+          proxy: {
+            '/api': {
+              target: proxyTarget,
+              rewrite: (path: string) => path.replace(/^\/api/, ''),
+            },
+          },
+        },
+      }
+    : {}),
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],

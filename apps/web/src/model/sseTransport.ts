@@ -132,8 +132,9 @@ export function createSseTransport(options: SseTransportOptions): StreamTranspor
       url.pathname = `${prefix}/cases/${encodeURIComponent(caseId)}/events`;
       const headers = new Headers({ Accept: 'text/event-stream' });
       if (afterSeq !== undefined) options.applyResume?.({ url, headers }, afterSeq);
-      // Credentials are omitted until API auth is designed (L1-12).
-      const res = await doFetch(url, { headers, signal, credentials: 'omit' });
+      // The session cookie travels with same-origin requests (the Vite dev proxy). 'same-origin'
+      // sends cookies only when the API is same-origin, so cross-origin dev auth is unaffected.
+      const res = await doFetch(url, { headers, signal, credentials: 'same-origin' });
       if (isNonRetryableStatus(res.status)) throw new NonRetryableStreamError(res.status);
       if (!res.ok || !res.body) throw new Error(`Event stream refused with status ${res.status}`);
       return sseMessages(chunks(res.body), options.limits);

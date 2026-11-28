@@ -540,6 +540,9 @@ thead th { font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase
 .run-error { margin: var(--space-4) 0 0; color: var(--color-warn); font-family: var(--font-mono); font-size: 0.8125rem; }
 .run-note { margin: var(--space-4) 0 0; font-size: 0.75rem; color: var(--color-muted); }
 .run-repo { overflow-wrap: anywhere; }
+.login-panel { max-width: 30rem; }
+.login-panel h2 { margin-top: 0; }
+.login-button { display: inline-block; text-decoration: none; text-align: center; }
 @media (max-width: 720px) {
   .run-form { grid-template-columns: 1fr; }
 }

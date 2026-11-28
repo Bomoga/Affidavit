@@ -5,6 +5,7 @@ import { buildCaseView } from '../model/caseView.js';
 import { SAFE_CASE_ID, type BackoffPolicy, type StreamTransport } from '../model/liveStream.js';
 import { CaseFile, ConnectionStatus } from './CaseFile.js';
 import { Dashboard } from './Dashboard.js';
+import { LoginPage } from './LoginPage.js';
 import { RunPipeline } from './RunPipeline.js';
 import {
   CaseNotFoundError,
@@ -171,6 +172,8 @@ function FixtureCasePage({ caseId }: { caseId: string }) {
     </>
   );
 }
+
+export { LoginPage };
 
 export function NotFoundPage() {
   useDocumentTitle('Case file not found - Affidavit');

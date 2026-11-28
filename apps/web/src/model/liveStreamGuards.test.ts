@@ -190,7 +190,7 @@ describe('SSE parser limits', () => {
 });
 
 describe('SSE transport request', () => {
-  it('omits credentials', async () => {
+  it('sends credentials', async () => {
     let init: RequestInit | undefined;
     const t = createSseTransport({
       baseUrl: 'http://localhost:3000',
@@ -200,7 +200,7 @@ describe('SSE transport request', () => {
       },
     });
     await t.open('c', undefined, new AbortController().signal).catch(() => undefined);
-    expect(init?.credentials).toBe('omit');
+    expect(init?.credentials).toBe('same-origin');
   });
 
   it('refuses a base URL whose path would turn into another host', () => {

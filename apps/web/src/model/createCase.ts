@@ -58,7 +58,7 @@ export async function createCase(
     method: 'POST',
     headers: { 'content-type': 'application/json', accept: 'application/json' },
     body: JSON.stringify({ repoUrl: input.repoUrl, commit: input.commit }),
-    credentials: 'omit',
+    credentials: 'same-origin',
   });
   const body: unknown = await res.json().catch(() => undefined);
   if (!res.ok) {

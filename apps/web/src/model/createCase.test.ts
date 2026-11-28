@@ -57,7 +57,7 @@ describe('createCase', () => {
     expect(url).toBe('https://api.example.com/cases');
     expect(init).toMatchObject({
       method: 'POST',
-      credentials: 'omit',
+      credentials: 'same-origin',
       body: JSON.stringify(INPUT),
     });
   });

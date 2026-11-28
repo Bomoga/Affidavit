@@ -10,8 +10,9 @@ import {
   type RouterHistory,
 } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
-import { CaseListPage, CasePage, NotFoundPage } from './pages.js';
+import { CaseListPage, CasePage, LoginPage, NotFoundPage } from './pages.js';
 import { SourceProvider, useSourceConfig, type SourceConfig } from './source.js';
+import { useAuthGate } from './authGate.js';
 import { APP_CSS } from './styles.js';
 
 function ConfigErrorPage() {
@@ -46,6 +47,7 @@ function Layout() {
       mainRef.current?.focus();
     }
   }, [pathname]);
+  const gate = useAuthGate(source);
   return (
     <>
       <style>{APP_CSS}</style>
@@ -57,11 +59,20 @@ function Layout() {
           <p className="brand">Affidavit</p>
           <nav aria-label="Primary">
             <Link to="/">Case files</Link>
+            <Link to="/login">Sign in</Link>
           </nav>
         </div>
       </header>
       <main id="main" tabIndex={-1} ref={mainRef}>
-        {source.mode === 'config-error' ? <ConfigErrorPage /> : <Outlet />}
+        {source.mode === 'config-error' ? (
+          <ConfigErrorPage />
+        ) : gate === 'unauthenticated' ? (
+          <LoginPage />
+        ) : gate === 'checking' ? (
+          <p role="status">Checking sign-in.</p>
+        ) : (
+          <Outlet />
+        )}
       </main>
       <footer className="site-footer">
         <p>Case content is untrusted data and is shown as plain text only.</p>
@@ -81,7 +92,12 @@ const caseRoute = createRoute({
   path: '/cases/$caseId',
   component: CasePage,
 });
-const routeTree = rootRoute.addChildren([indexRoute, caseRoute]);
+const loginRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/login',
+  component: LoginPage,
+});
+const routeTree = rootRoute.addChildren([indexRoute, caseRoute, loginRoute]);
 
 export function createAppRouter(history?: RouterHistory) {
   return createRouter({ routeTree, ...(history ? { history } : {}) });
