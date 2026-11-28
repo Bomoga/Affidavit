@@ -287,8 +287,6 @@ const BRIEF_TABS: readonly (readonly [string, string])[] = [
   ['docket', 'Docket'],
 ];
 
-
-
 export function CaseFile({
   view,
   slug,
