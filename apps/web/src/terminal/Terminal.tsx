@@ -346,7 +346,9 @@ function StageRail({ stages }: { stages: readonly StageCell[] }) {
           >
             <span className="term-rail-top">
               <span className="term-rail-n">{String(i + 1).padStart(2, '0')}</span>
-              <span className="term-rail-glyph" aria-hidden="true">{state.glyph}</span>
+              <span className="term-rail-glyph" aria-hidden="true">
+                {state.glyph}
+              </span>
               <span className="term-rail-state">{state.label}</span>
             </span>
             <span className="term-rail-name">{pick(STAGE_LABEL, s.stage, s.stage)}</span>
