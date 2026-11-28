@@ -103,7 +103,7 @@ describe('awaiting Judge verification (no verify-result recorded)', () => {
     expect(patch.textContent).toContain('admitted');
     cleanup();
     renderApp('/');
-    const list = await screen.findByRole('list', { name: 'Case files' });
+    const list = await screen.findByRole('table', { name: 'Case files' });
     expect(within(list).queryAllByText(PENDING_NOTE)).toHaveLength(0);
   });
 
