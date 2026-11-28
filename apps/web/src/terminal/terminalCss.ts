@@ -387,9 +387,34 @@ export const TERMINAL_CSS = `
 .term-cell--fail { background: var(--color-term-del-bg); color: var(--color-term-neg); }
 
 /* VERIFY */
+.term-round {
+  position: relative;
+  padding-left: var(--space-4);
+  border-left: 2px solid var(--term-hue, var(--color-border));
+  animation: round-in var(--dur-base) var(--ease-out) backwards;
+  transition: border-left-color var(--dur-fast) var(--ease-out);
+}
 .term-round + .term-round { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--color-border); }
+.term-round:hover { border-left-color: var(--color-text); }
+.term-round:nth-child(2) { animation-delay: 60ms; }
+.term-round:nth-child(3) { animation-delay: 120ms; }
+.term-round:nth-child(n + 4) { animation-delay: 180ms; }
+@keyframes round-in {
+  from { opacity: 0; transform: translateY(0.375rem); }
+  to { opacity: 1; transform: none; }
+}
+.term-round--pos { --term-hue: var(--color-term-pos); }
+.term-round--neg { --term-hue: var(--color-term-neg); }
+.term-round--warn { --term-hue: var(--color-warn); }
 .term .term-round-head h3, .term .term-round-head h4 { font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
-.term-checks li { display: flex; gap: var(--space-4); border-top: 1px dotted var(--color-border); padding: 0; }
+.term-checks li { display: flex; gap: var(--space-4); border-top: 1px dotted var(--color-border); padding: 0; animation: check-in var(--dur-base) var(--ease-out) backwards; }
+.term-checks li:nth-child(2) { animation-delay: 60ms; }
+.term-checks li:nth-child(3) { animation-delay: 120ms; }
+.term-checks li:nth-child(n + 4) { animation-delay: 180ms; }
+@keyframes check-in {
+  from { opacity: 0; transform: translateX(0.375rem); }
+  to { opacity: 1; transform: none; }
+}
 .term-check-sub { padding-left: var(--space-6); }
 .term-void-note { color: var(--color-warn); margin: var(--space-1) 0; }
 .term-round--void .term-checks { color: var(--color-muted); }

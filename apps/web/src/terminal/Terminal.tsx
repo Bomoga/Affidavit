@@ -576,7 +576,7 @@ function VerifyRound({ row, round }: { row: VerifyRow; round: number }) {
       ? { label: 'ACCEPTED', cls: 'pos' }
       : { label: 'NOT ACCEPTED', cls: 'neg' };
   return (
-    <div className={row.counts ? 'term-round' : 'term-round term-round--void'}>
+    <div className={`term-round term-round--${state.cls}${row.counts ? '' : ' term-round--void'}`}>
       <div className="term-round-head">
         <SubHeading>{`Round ${round}`}</SubHeading>
         <span className="term-dim">{`seq ${row.seq}`}</span>
