@@ -199,7 +199,7 @@ export const TERMINAL_CSS = `
 .term-tone--neutral { color: var(--color-muted); }
 .term-reason { color: var(--color-term-neg); margin: var(--space-1) 0; }
 
-/* STAGES: segmented ticker */
+/* STAGES: animated segmented ticker */
 /* 14ch fits the longest cell ("08 □ PENDING", "PROSECUTION") in the record face without a wrap. */
 .term-rail { display: grid; grid-template-columns: repeat(auto-fit, minmax(14ch, 1fr)); gap: var(--space-2) 0; }
 .term-rail-item {
@@ -210,8 +210,30 @@ export const TERMINAL_CSS = `
   padding: var(--space-1) var(--space-3);
   border-left: 1px dotted var(--color-border);
   color: var(--color-muted);
-  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out), border-left-color var(--dur-fast) var(--ease-out);
+  animation: rail-item-in var(--dur-slow) var(--ease-out) backwards;
 }
+/* Each cell arrives one after another, cascading across the grid. */
+.term-rail-item:nth-child(1) { animation-delay: 0ms; }
+.term-rail-item:nth-child(2) { animation-delay: 50ms; }
+.term-rail-item:nth-child(3) { animation-delay: 100ms; }
+.term-rail-item:nth-child(4) { animation-delay: 150ms; }
+.term-rail-item:nth-child(5) { animation-delay: 200ms; }
+.term-rail-item:nth-child(6) { animation-delay: 250ms; }
+.term-rail-item:nth-child(7) { animation-delay: 300ms; }
+.term-rail-item:nth-child(8) { animation-delay: 350ms; }
+.term-rail-item:nth-child(9) { animation-delay: 400ms; }
+.term-rail-item:nth-child(10) { animation-delay: 450ms; }
+.term-rail-item:nth-child(n + 11) { animation-delay: 500ms; }
+@keyframes rail-item-in {
+  from { opacity: 0; transform: translateY(0.375rem); }
+  to { opacity: 1; transform: none; }
+}
+/* Hover: a cell lifts and its border brightens. */
+.term-rail-item:hover { transform: translateY(-1px); background: var(--color-surface); border-left-color: var(--color-muted); }
+.term-rail-item:hover::before { background: var(--color-muted); }
+.term-rail-item--done:hover::before { background: var(--color-term-pos); }
+
 /* The stage rule draws itself left to right as the rail arrives, one cell after another. */
 .term-rail-item::before {
   content: "";
@@ -242,11 +264,45 @@ export const TERMINAL_CSS = `
 .term-rail-state { text-transform: uppercase; letter-spacing: 0.06em; }
 .term-rail-name { font-weight: 700; letter-spacing: 0.01em; text-transform: uppercase; overflow-wrap: anywhere; }
 .term-rail-meta { font-size: 0.75rem; }
+/* The state glyph pops in with a small overshoot. */
+.term-rail-glyph { display: inline-block; animation: rail-glyph-pop var(--dur-base) var(--ease-spring) backwards; }
+@keyframes rail-glyph-pop {
+  from { opacity: 0; transform: scale(0.3); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Done stages: full color, brightened bar, soft green glow. */
 .term-rail-item--done { color: var(--color-text); }
 .term-rail-item--done::before { background: var(--color-text); }
 .term-rail-item--done .term-rail-top, .term-rail-item--done .term-rail-meta { color: var(--color-muted); }
+/* A soft green tint fades in at the top of each completed cell. */
+.term-rail-item--done::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 0; bottom: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(95, 214, 138, 0.06), transparent 35%);
+  opacity: 0;
+  animation: rail-done-glow var(--dur-slow) var(--ease-out) forwards;
+  animation-delay: var(--dur-slow);
+}
+@keyframes rail-done-glow { to { opacity: 1; } }
+
+/* Active stage: amber highlight, pulsing halo, blinking cursor. */
 .term-rail-item--active { background: var(--color-raised); color: var(--color-term-amber); }
 .term-rail-item--active::before { background: var(--color-term-amber); }
+/* A pulsing amber halo around the active cell. */
+.term-rail-item--active::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: rail-active-pulse 2s var(--ease-out) infinite;
+}
+@keyframes rail-active-pulse {
+  0%, 100% { box-shadow: 0 0 6px -3px var(--color-term-amber); }
+  50% { box-shadow: 0 0 16px -3px var(--color-term-amber); }
+}
 /* A block cursor blinks four times when the floor moves, then holds solid. */
 .term-rail-item--active .term-rail-state::after {
   content: "";
