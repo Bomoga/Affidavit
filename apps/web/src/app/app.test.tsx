@@ -46,7 +46,9 @@ describe('case list route', () => {
     link.focus();
     expect(document.activeElement).toBe(link);
     fireEvent.click(link);
-    expect(await screen.findByText('Summary')).toBeTruthy();
+    // The summary panel's heading is the first thing on the case page. A jump link also reads
+    // "Summary", so ask for the heading rather than the bare text.
+    expect(await screen.findByRole('heading', { name: 'Summary' })).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByRole('main'));
   });
 });

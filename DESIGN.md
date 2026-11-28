@@ -9,7 +9,7 @@ Scope: `apps/web` today. CLI output, GitHub App check summaries, and MCP respons
 ## 1. Principles
 
 1. **The record is the interface.** A case is a docket, exhibits, a diff, ballots, and a verdict. Show those as ledgers and tables. No marketing layer sits between the reader and the record.
-2. **Contrast carries hierarchy.** Black ground, off-white type, 1px rules. Hierarchy comes from weight, position, and rule style, never from shadows, blur, or gradients.
+2. **Contrast carries hierarchy.** Charcoal ground, off-white type, 1px rules. Hierarchy comes from weight, position, and rule style, never from shadows, blur, or gradients.
 3. **Color is a claim.** Every hue has one meaning (section 3.3). A color never appears without a glyph or word that says the same thing.
 4. **Green is earned.** The accent green marks a signed, verified verdict. It is the only large use of the accent in the product, and it is the one place the design spends its boldness.
 5. **Plain language first.** The summary is set in the prose face at reading size. Technical exhibits sit one step deeper, in mono.
@@ -36,10 +36,10 @@ Dark only. `color-scheme: dark`. There is no light theme and no theme toggle.
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--color-bg` | `#000000` | Page ground and panel bodies. True black, not a tinted near-black. |
-| `--color-surface` | `#0d100e` | Status line, panel title bars, scrubber, table file headers |
-| `--color-raised` | `#181c19` | Bubbles, the active stage cell, anything floating above a panel |
-| `--color-border` | `#66716a` | Panel outlines, control boundaries, and row separators |
+| `--color-bg` | `#0b0d0c` | Page ground and panel bodies. A deep warm charcoal, not true black: pure black behind off-white type halates, and a record is read for minutes at a time. |
+| `--color-surface` | `#121614` | Status line, panel title bars, scrubber, table file headers |
+| `--color-raised` | `#1b211d` | Bubbles, the active stage cell, anything floating above a panel |
+| `--color-border` | `#6b766e` | Panel outlines, control boundaries, and row separators |
 | `--color-term-add-bg` | `#10291b` | Added diff rows, passing matrix cells |
 | `--color-term-del-bg` | `#321614` | Removed diff rows, failing matrix cells |
 
@@ -51,8 +51,8 @@ There is one line color. Every line in the product clears 3:1 on every ground, a
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--color-text` | `#e8e6e1` | Primary text |
-| `--color-muted` | `#9aa09b` | Secondary text, pending states, column heads |
+| `--color-text` | `#e4e1da` | Primary text |
+| `--color-muted` | `#a4aaa4` | Secondary text, pending states, column heads |
 | `--color-accent` | `#3ddc84` | The VERIFIED stamp, links, the focus ring. Nothing else. |
 | `--color-focus` | `#3ddc84` | Focus ring |
 
@@ -81,19 +81,19 @@ Computed with the WCAG 2.x formula in `apps/web/src/design/contrast.ts`. Text ne
 
 | Foreground | on `bg` | on `surface` | on `raised` |
 | --- | --- | --- | --- |
-| `text` | 16.84 | 15.34 | 13.81 |
-| `muted` | 7.88 | 7.18 | 6.46 |
-| `accent` | 11.77 | 10.72 | 9.65 |
-| `warn` | 10.48 | 9.55 | 8.60 |
-| `term-amber` | 10.36 | 9.44 | 8.50 |
-| `term-pos` | 11.47 | 10.45 | 9.41 |
-| `term-neg` | 8.25 | 7.51 | 6.77 |
-| `term-cyan` | 10.76 | 9.81 | 8.83 |
-| `term-violet` | 9.55 | 8.70 | 7.83 |
-| `term-yellow` | 13.66 | 12.45 | 11.21 |
-| `border` (non-text) | 4.14 | 3.77 | 3.39 |
+| `text` | 14.93 | 13.98 | 12.55 |
+| `muted` | 8.23 | 7.70 | 6.92 |
+| `accent` | 10.93 | 10.23 | 9.18 |
+| `warn` | 9.73 | 9.11 | 8.17 |
+| `term-amber` | 9.62 | 9.01 | 8.08 |
+| `term-pos` | 10.65 | 9.97 | 8.95 |
+| `term-neg` | 7.66 | 7.17 | 6.43 |
+| `term-cyan` | 9.99 | 9.35 | 8.40 |
+| `term-violet` | 8.87 | 8.30 | 7.45 |
+| `term-yellow` | 12.68 | 11.87 | 10.66 |
+| `border` (non-text) | 4.12 | 3.86 | 3.46 |
 
-Diff rows: `text` on `term-add-bg` 12.43, on `term-del-bg` 13.36. `term-pos` on `term-add-bg` 8.47, `term-neg` on `term-del-bg` 6.54. Chips set `bg` black on the hue, so their ratios equal the hue's `bg` column.
+Diff rows: `text` on `term-add-bg` 11.87, on `term-del-bg` 12.76. `term-pos` on `term-add-bg` 8.47, `term-neg` on `term-del-bg` 6.54. Chips set `bg` black on the hue, so their ratios equal the hue's `bg` column.
 
 Every pairing in this table must be asserted in `tokens.test.ts`. A token that is not in the test is not a token.
 
@@ -158,7 +158,7 @@ Base unit 4px, with 2px and 6px half steps for table cells.
 | `--space-8` | 2rem | 32 |
 | `--space-9` | 3rem | 48 |
 
-`--row: 1.125rem` (18px) is the terminal line and the `line-height` of everything inside a panel. Table rows add no vertical padding: the 18px line supplies the air and a 1px dotted line separates rows. Horizontal gaps between labeled fields are `2ch` so they land on character cells.
+`--row: 1.25rem` (20px) is the terminal line and the `line-height` of everything inside a panel. Table rows add no vertical padding: the 20px line supplies the air and a 1px dotted line separates rows. Horizontal gaps between labeled fields are `2ch` so they land on character cells.
 
 Typical use: table cell padding `0 --space-3`; panel body `--space-3 --space-4`; gap between panels `--space-4`; prose page gutters `--space-6`; between prose sections `--space-8`.
 
@@ -212,6 +212,12 @@ Rules:
 
 ## 7. Components
 
+**Header.** Sticky at the top, `bg` ground with a 1px `border` bottom rule, inner content capped at 62rem. Brand in mono 700, tracked, with one block caret in `accent` that breathes (section 8.2). The primary nav link is `muted`; the active one is `text` with an `accent` bottom rule, because a case file is always inside "Case files".
+
+**Breadcrumb.** One row above a case file: `Case files / <case id>`, mono micro. Links are `muted` and become `text` on hover; the current page is `text` with no link. The id is case content, so it renders as text.
+
+**Jump nav.** A sticky strip of section links over a long case file, one per panel plus Exhibits and Docket, numbered `01` to `12`. Mono micro on `bg`, 2px transparent bottom rule, `muted` until hover (`text` and a `muted` rule). It scrolls sideways inside itself on narrow screens and never widens the page. Each target carries `scroll-margin-top` so the sticky header and the strip never cover it.
+
 **Status line.** `surface` ground, 1px `border`, 2px amber top rule. Label and value pairs: label in micro amber, value in data size at weight 500. The stamp sits at the right end.
 
 **Panel.** 1px `border` box on `bg`. Title bar on `surface` with the title in micro amber at left and muted metadata at right. Body padding `--space-3 --space-4`.
@@ -222,7 +228,7 @@ Rules:
 
 **Table.** Collapsed borders, a dotted `border` line between rows, column heads in micro muted, totals in weight 700 above a solid `border` line.
 
-**Button.** Mono, `bg` ground, 1px `border`, `--space-1 --space-4` padding. Hover: border becomes `text`. Disabled: `muted` text, dotted border. The label is the verb that happens ("Replay verdict", not "Submit").
+**Button.** Mono, `bg` ground, 1px `border`, `--space-1 --space-4` padding. Hover: border becomes `text`, ground becomes `raised`. Pressed: 1px down. Disabled: `muted` text, dotted border. The label is the verb that happens ("Replay verdict", not "Submit").
 
 **Link.** `accent`, underlined, `0.2em` offset. No arrow glyph appended.
 
@@ -234,33 +240,41 @@ Rules:
 
 ## 8. Motion
 
-Motion answers an event in the record. Nothing loops, nothing decorates.
+Motion answers an event in the record. One thing loops: the brand caret, which says the terminal is awake. Everything else plays once, in response to something arriving, and never repeats on scroll or re-render.
 
 ### 8.1 Tokens
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--dur-instant` | 80ms | Hover and pressed states (border and color only) |
-| `--dur-fast` | 140ms | Disclosure open and close, focus ring |
+| `--dur-instant` | 80ms | Hover and pressed states (border, ground, 1px press) |
+| `--dur-fast` | 140ms | Disclosure open and close, focus ring, row and panel hover |
 | `--dur-base` | 240ms | A new docket row, a bubble arriving, a seat becoming active |
+| `--dur-slow` | 420ms | A panel or stage rule entering, once per mount |
 | `--dur-stamp` | 180ms | The verdict stamp |
 | `--dur-tick` | 600ms | Changed-value flash on a numeric cell |
 | `--ease-out` | `cubic-bezier(0.2, 0.8, 0.2, 1)` | Anything entering |
 | `--ease-in` | `cubic-bezier(0.6, 0, 0.9, 0.3)` | Anything leaving, and the stamp |
+| `--ease-spring` | `cubic-bezier(0.34, 1.4, 0.64, 1)` | The stamp and a seat taking the floor |
 | `--ease-linear` | `linear` | The tick flash fade |
-| `--ease-blink` | `steps(1, end)` | The stage cursor |
+| `--ease-blink` | `steps(1, end)` | The stage cursor and the brand caret |
 
 ### 8.2 Choreography
 
-- **Row in:** opacity 0 to 1, `--dur-base`, `--ease-out`. No slide.
+- **Row in:** opacity 0 to 1 with `translateY(0.25rem)` to none, `--dur-base`, `--ease-out`, 30ms apart up to the seventh row.
+- **Panel in:** opacity 0 to 1 with `translateY(0.5rem)` to none, `--dur-slow`, `--ease-out`, 40ms apart in grid order, once per mount. Moving the scrubber does not replay it.
+- **Stage rule:** the 2px rule over each stage cell draws left to right, `--dur-slow`, 40ms apart.
 - **Bubble in:** opacity 0 to 1 with `translateY(0.375rem)` to none, `--dur-base`, `--ease-out`.
+- **Hover:** a table row tints to `surface` and a panel border lightens to `muted`, both `--dur-fast`. A bubble rises at most 2px. Nothing moves further than that.
 - **Tick:** the cell ground goes from `raised` to transparent over `--dur-tick`, `--ease-linear`. Numeric cells in Cost and matrix cells in Evidence only.
 - **Stage cursor:** a block cursor after the active stage name blinks four times (`1s` period, `--ease-blink`) when the stage changes, then holds solid. It never blinks indefinitely.
+- **Brand caret:** the one looping motion, a 1.8s opacity breathe on the block after the wordmark. It carries no state; it is the terminal idling.
 - **The stamp:** scale 1.12 to 1 and opacity 0 to 1 over `--dur-stamp` with `--ease-in`. Everything else in the system decelerates into place; the stamp accelerates and stops dead, because a stamp hits the page. This is the one orchestrated moment in the product. It plays once per verdict, only when the verdict arrives while the page is open, and never on reload of an already-decided case.
 
 ### 8.3 Limits
 
-- No typewriter reveals, no staggered section entrances, no parallax, no hover lift, no animated counters. Evidence appears whole and at once.
+- No typewriter reveals, no parallax, no scroll-jacking, no animated counters. Evidence appears whole and at once.
+- An entrance staggers once, on mount. Nothing replays when the reader scrolls or the scrubber moves.
+- Hover moves an element by at most 2px, and only on a control or a bubble.
 - Animate `opacity`, `transform`, `background-color`, and `border-color` only.
 - `prefers-reduced-motion: reduce` collapses every duration to effectively zero through the global rule in `tokens.ts`. Every view must be complete and correct with no animation at all.
 
@@ -292,13 +306,14 @@ Adopted in `apps/web`:
 
 | Area | State |
 | --- | --- |
-| Color tokens | `bg`, `surface`, `raised`, `border` in `tokens.ts`; `index.html` matches `bg` |
+| Color tokens | `bg`, `surface`, `raised`, `border`, `text`, `muted` in `tokens.ts`; `index.html` matches `bg` and `text` |
 | Font stacks | `--font-mono` and `--font-prose` as in section 4; `--font-body` is gone |
 | Font files | Both families bundled from `@fontsource` packages: Plex Mono 400, 400 italic, 500, 700 and Atkinson 400, 700. The build preloads Plex Mono 400 (`vite.config.ts`) |
 | Borders | Every border and outline uses `--color-border`, except the plain stamp, which stays `muted` |
 | Spacing | `--space-1` to `--space-9` and `--row` emitted; margin, padding, and gap reference them |
-| Motion | `--dur-*` and `--ease-*` emitted; stamp, docket row, seat, and bubble use them |
-| Case list | Docket table |
+| Motion | `--dur-*` and `--ease-*` emitted; stamp, docket row, panel, stage rule, seat, and bubble use them |
+| Navigation | Sticky header with the active section rule, a breadcrumb on a case file, and the sticky jump nav over the panels |
+| Case list | Docket table with a hover tint and an accent rule on the hovered row |
 | Tests | Section 3.4 is asserted row by row in `tokens.test.ts`; `a11y/check.ts` also checks `raised` |
 
 Not yet built:
@@ -306,7 +321,7 @@ Not yet built:
 | Item | What is missing |
 | --- | --- |
 | Stamp, once per verdict | The stamp still animates on every mount of a case page. Section 8.2 wants it only when a verdict arrives live. |
-| Tick flash and stage cursor | Specified in section 8.2, no code yet. |
+| Tick flash | Specified in section 8.2, no code yet. |
 | Type scale variables | Sizes in the CSS match section 4.1 but are literals, not `--text-*` variables. |
 
-True black for the ground tightens the "near-black" wording in implementation plan L3-07; the plan text has not been changed.
+The charcoal ground changes the "near-black" wording in implementation plan L3-07; the plan text has not been changed.

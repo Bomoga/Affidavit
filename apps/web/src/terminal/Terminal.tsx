@@ -312,6 +312,7 @@ function Panel({
     <section
       className={`term-panel term-panel--${id}${bubbles.length > 0 ? ' term-panel--noted' : ''}`}
       aria-labelledby={headingId}
+      id={`panel-${id}`}
     >
       <div className="term-box">
         <div className="term-bar">
@@ -345,7 +346,7 @@ function StageRail({ stages }: { stages: readonly StageCell[] }) {
           >
             <span className="term-rail-top">
               <span className="term-rail-n">{String(i + 1).padStart(2, '0')}</span>
-              <span aria-hidden="true">{state.glyph}</span>
+              <span className="term-rail-glyph" aria-hidden="true">{state.glyph}</span>
               <span className="term-rail-state">{state.label}</span>
             </span>
             <span className="term-rail-name">{pick(STAGE_LABEL, s.stage, s.stage)}</span>
@@ -469,7 +470,7 @@ function ExhibitBlock({ row }: { row: EvidenceRow }) {
     row.egressAttempts !== undefined ||
     row.durationMs !== undefined;
   return (
-    <div className="term-exhibit">
+    <div className={`term-exhibit term-exhibit--${agentLook(row.author).cls}`}>
       <div className="term-exhibit-head">
         <SubHeading className="term-id">{row.id}</SubHeading>
         <span className="term-kind">{pick(KIND_LABEL, row.kind, row.kind)}</span>
@@ -575,7 +576,7 @@ function VerifyRound({ row, round }: { row: VerifyRow; round: number }) {
       ? { label: 'ACCEPTED', cls: 'pos' }
       : { label: 'NOT ACCEPTED', cls: 'neg' };
   return (
-    <div className={row.counts ? 'term-round' : 'term-round term-round--void'}>
+    <div className={`term-round term-round--${state.cls}${row.counts ? '' : ' term-round--void'}`}>
       <div className="term-round-head">
         <SubHeading>{`Round ${round}`}</SubHeading>
         <span className="term-dim">{`seq ${row.seq}`}</span>
@@ -1107,14 +1108,14 @@ export function TerminalBrief({ brief, uid }: { brief: TerminalBriefProps; uid: 
   const headingId = `${uid}-brief`;
   const review = brief.humanReview;
   return (
-    <section className="term-brief" aria-labelledby={headingId}>
+    <section className="term-brief" aria-labelledby={headingId} id="panel-brief">
       <div className="term-box">
         <div className="term-bar">
           <PanelHeading id={headingId}>Summary</PanelHeading>
           <p className="term-bar-meta">{`Cost: ${METRIC}. Time to verdict: ${METRIC}.`}</p>
         </div>
         <div className="term-body">
-          <p>{brief.summary}</p>
+          <p className="term-summary">{brief.summary}</p>
           {brief.connection}
           {brief.notVerified ? (
             <>
