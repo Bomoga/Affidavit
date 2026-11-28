@@ -11,6 +11,7 @@ import {
 } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
 import { CaseListPage, CasePage, NotFoundPage } from './pages.js';
+import { LoginPage } from './LoginPage.js';
 import { SourceProvider, useSourceConfig, type SourceConfig } from './source.js';
 import { APP_CSS } from './styles.js';
 
@@ -57,6 +58,7 @@ function Layout() {
           <p className="brand">Affidavit</p>
           <nav aria-label="Primary">
             <Link to="/">Case files</Link>
+            <Link to="/login">Sign in</Link>
           </nav>
         </div>
       </header>
@@ -81,7 +83,12 @@ const caseRoute = createRoute({
   path: '/cases/$caseId',
   component: CasePage,
 });
-const routeTree = rootRoute.addChildren([indexRoute, caseRoute]);
+const loginRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/login',
+  component: LoginPage,
+});
+const routeTree = rootRoute.addChildren([indexRoute, caseRoute, loginRoute]);
 
 export function createAppRouter(history?: RouterHistory) {
   return createRouter({ routeTree, ...(history ? { history } : {}) });

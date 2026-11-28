@@ -308,6 +308,26 @@ thead th { font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase
 .site-footer { color: var(--color-muted); font-size: 0.875rem; border-top: 1px solid var(--color-border); margin-top: var(--space-9); padding-top: var(--space-5); }
 .site-footer p { margin: 0; }
 
+/* ── sign-in page ──────────────────────────────────────────────────────────── */
+.login-card { max-width: 28rem; }
+.login-card .label { margin-bottom: var(--space-4); }
+.login-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-6);
+  background: var(--color-bg);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  transition: border-color var(--dur-instant) var(--ease-out), background var(--dur-instant) var(--ease-out);
+}
+.login-button:hover { border-color: var(--color-text); background: var(--color-raised); }
+.login-note { margin-top: var(--space-5); font-size: 0.8125rem; }
+
 /* ── Split layout: courtroom sidebar + case content (mockup 3) ── */
 /* Case pane is first in the DOM so its h1 precedes the sidebar's h2 (no heading skip). */
 .split-layout {
