@@ -14,6 +14,7 @@ Run from this directory, or add `--filter @affidavit/evidence` from the repo roo
 - `pnpm lint`
 - `pnpm test`
 - `pnpm test:sandbox-host` (replay through the real gVisor jail; sandbox host only)
+- `pnpm replay:host <bundle> --work-root <dir> --vulnerable <dir> [--safe <dir>] [--app <name> --dependency-bundle <tar> --bundle-store <dir>]` (replay through the real Judge, rebuilding targets that must match the bundle's digests; sandbox host only; `docs/lanes/lane2/evidence-bundles.md`)
 - `pnpm verify <bundle> <attestation> --keys <keys.json> [--revoked <keyId>]` (public verification, L2-12; needs cosign; keys file format in `docs/keys/README.md`)
 - `pnpm test:s3` (S3 store against MinIO; needs `AFFIDAVIT_S3_ENDPOINT`, `AFFIDAVIT_S3_ACCESS_KEY`, `AFFIDAVIT_S3_SECRET_KEY`)
 

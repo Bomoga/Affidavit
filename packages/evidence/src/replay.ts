@@ -43,7 +43,15 @@ export type ReplayReport =
       caseId: string;
       integrity: { ok: true };
       exhibits: ExhibitReplay[];
+      /** Outcome fields this replay did not rerun, so did not compare (`ReplayOptions.notCompared`). */
+      notCompared?: readonly NotComparedField[];
     };
+
+/**
+ * Outcome fields a replay may leave out of the comparison, and only these. `rescanClean` comes from
+ * Lane 1's discovery rescan of the patched tree, which a sandbox-host replay does not rerun.
+ */
+export type NotComparedField = 'rescanClean';
 
 /**
  * The fields that make up an admissibility outcome. Durations, run timings and output digests
@@ -76,9 +84,11 @@ function verifyOutcome(r: VerifyResult): Record<string, unknown> {
 function compare(
   recorded: Record<string, unknown>,
   replayed: Record<string, unknown>,
+  skip: readonly string[] = [],
 ): FieldDifference[] {
   const out: FieldDifference[] = [];
   for (const field of Object.keys(recorded)) {
+    if (skip.includes(field)) continue;
     if (canonicalJson(recorded[field]) !== canonicalJson(replayed[field])) {
       out.push({ field, recorded: recorded[field], replayed: replayed[field] });
     }
@@ -96,6 +106,7 @@ async function replayOne(
   judge: JudgePort,
   id: string,
   r: ExhibitRecord,
+  skip: readonly NotComparedField[],
 ): Promise<ExhibitReplay> {
   const witnessOf = (wid: string) => {
     const w = b.exhibits.get(wid);
@@ -131,7 +142,7 @@ async function replayOne(
         witnessOf(r.witnessExhibitId),
         counterexamples,
       );
-      differences = compare(verifyOutcome(r.result), verifyOutcome(res));
+      differences = compare(verifyOutcome(r.result), verifyOutcome(res), skip);
     }
     return differences.length === 0
       ? { exhibitId: id, kind: r.kind, status: 'match' }
@@ -149,6 +160,8 @@ export interface ReplayOptions {
   judge: JudgePort;
   /** When given, the bundle bytes must hash to this before anything else is read. */
   expectedSha256?: string;
+  /** Fields left out of the comparison because this replay cannot rerun them; listed in the report. */
+  notCompared?: readonly NotComparedField[];
 }
 
 /**
@@ -164,7 +177,7 @@ export async function replay(bytes: Uint8Array, opts: ReplayOptions): Promise<Re
   for (const id of b.manifest.results) {
     const r = b.exhibits.get(id);
     if (r === undefined) throw new Error(`no exhibit ${id}`);
-    exhibits.push(await replayOne(b, opts.judge, id, r));
+    exhibits.push(await replayOne(b, opts.judge, id, r, opts.notCompared ?? []));
   }
   return {
     ok: exhibits.every((e) => e.status === 'match'),
@@ -172,6 +185,9 @@ export async function replay(bytes: Uint8Array, opts: ReplayOptions): Promise<Re
     caseId: b.caseFile.id,
     integrity: { ok: true },
     exhibits,
+    ...(opts.notCompared === undefined || opts.notCompared.length === 0
+      ? {}
+      : { notCompared: [...opts.notCompared] }),
   };
 }
 
@@ -242,6 +258,9 @@ export function renderReport(report: ReplayReport): string[] {
           .join('; ');
         lines.push(`  ${e.exhibitId} (${e.kind}): DIFFERENT ${fields}`);
       }
+    }
+    if (report.notCompared !== undefined && report.notCompared.length > 0) {
+      lines.push(`not rerun, so not compared: ${report.notCompared.join(', ')}`);
     }
     lines.push(report.ok ? 'replay: same outcomes' : 'replay: FAILED');
   }

@@ -19,6 +19,17 @@ const nodegoat = process.env.AFFIDAVIT_NODEGOAT_DIR;
 const nodegoatBundle = process.env.AFFIDAVIT_NODEGOAT_BUNDLE;
 const NODEGOAT_COMMIT = 'c5cb68a7084e4ae7dcc60e6a98768720a81841e8';
 
+const NODEGOAT_HINTS: BootHints = {
+  kind: 'compose',
+  path: 'docker-compose.yml',
+  service: 'web',
+  ports: [4000],
+  healthRoute: '/login',
+  healthTimeoutMs: 90_000,
+  stubs: [],
+  env: {},
+};
+
 const hints: BootHints = {
   kind: 'dockerfile',
   path: 'Dockerfile',
@@ -154,6 +165,28 @@ describe.runIf(onSandboxHost)('dependency bundles on a sandbox host', { timeout:
     ]);
   });
 
+  it('gives the same image ID when the same inputs are built again (replay on another host)', async () => {
+    const opts = {
+      workRoot,
+      dependencyBundle: { path: bundleFile, sha256: bundleSha, allowedRoot: bundles },
+    };
+    const first = await buildTarget(src, hints, opts);
+    // A later build: the jailed steps write the tree at another time, staging copies it again.
+    await new Promise((r) => setTimeout(r, 1100));
+    const second = await buildTarget(src, hints, opts);
+    expect(first.ok && second.ok).toBe(true);
+    if (!first.ok || !second.ok) return;
+    expect(second.imageId).toBe(first.imageId);
+    // And a changed input is a different image.
+    writeFileSync(join(src, 'extra.txt'), 'changed');
+    try {
+      const third = await buildTarget(src, hints, opts);
+      expect(third.ok && third.imageId).not.toBe(first.imageId);
+    } finally {
+      rmSync(join(src, 'extra.txt'));
+    }
+  });
+
   it('refuses a bundle with the wrong digest before staging anything', async () => {
     const build = await buildTarget(src, hints, {
       workRoot,
@@ -177,25 +210,19 @@ describe.runIf(onSandboxHost)('dependency bundles on a sandbox host', { timeout:
         path: nodegoatBundle as string,
         storeRoot,
       });
-      const build = await buildTarget(
-        nodegoat as string,
-        {
-          kind: 'compose',
-          path: 'docker-compose.yml',
-          service: 'web',
-          ports: [4000],
-          healthRoute: '/login',
-          healthTimeoutMs: 90_000,
-          stubs: [],
-          env: {},
-        },
-        {
-          workRoot,
-          dependencyBundle: ref,
-        },
-      );
+      const build = await buildTarget(nodegoat as string, NODEGOAT_HINTS, {
+        workRoot,
+        dependencyBundle: ref,
+      });
       expect(build).toMatchObject({ ok: true, dependencyBundle: { sha256: `sha256:${pinned}` } });
       if (!build.ok) return;
+      // Built again from the same checkout and bundle: the same image, which is what lets a bundle
+      // that names this digest be replayed on another host.
+      const again = await buildTarget(nodegoat as string, NODEGOAT_HINTS, {
+        workRoot,
+        dependencyBundle: ref,
+      });
+      expect(again.ok && again.imageId).toBe(build.imageId);
       const net = await createCaseNetwork();
       try {
         const boot = await bootTarget(net, build.imageId, build.recipe);

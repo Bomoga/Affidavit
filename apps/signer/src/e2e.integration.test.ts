@@ -314,6 +314,21 @@ describe.skipIf(SKIP_REASON !== null)(
       const attBytes = await real!.evidence.get(sealed!.attestationSha256);
       attestationJson = Buffer.from(attBytes!).toString('utf8');
       expect(JSON.parse(attestationJson)).toEqual(sealed!.attestation);
+      // For a replay on another host (L2-08): `AFFIDAVIT_E2E_EXPORT_DIR` keeps the sealed bundle,
+      // its attestation and a keys file with the signer's public key after the run.
+      const exportDir = process.env.AFFIDAVIT_E2E_EXPORT_DIR;
+      if (exportDir !== undefined && exportDir !== '') {
+        mkdirSync(exportDir, { recursive: true });
+        writeFileSync(join(exportDir, `${sha256}.tar`), stored.bytes);
+        writeFileSync(join(exportDir, `${sha256}.attestation.json`), attestationJson);
+        writeFileSync(
+          join(exportDir, 'keys.json'),
+          JSON.stringify({
+            schemaVersion: 1,
+            keys: [{ keyId: publicKeyId(publicKeyPem), publicKey: publicKeyPem, status: 'active' }],
+          }),
+        );
+      }
       expect(caseUsage(records)).toMatchObject({
         unmeasuredRuns: 0,
         egressAttempts: 0,

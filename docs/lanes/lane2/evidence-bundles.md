@@ -118,8 +118,36 @@ not compared. The report lists each exhibit as `match`, `mismatch` (with the dif
 `error` (the Judge threw). It is `ok` only when integrity holds and every exhibit matches.
 
 `affidavit replay <bundle>` calls `replayBundle(path)`. Without a Judge it checks integrity only and
-returns `REPLAY_EXIT.NOT_RERUN` (2), never success. A sandbox host Judge whose targets boot from
-the pinned digests arrives with the L2-04 wiring (`TargetProvider` over boot recipes).
+returns `REPLAY_EXIT.NOT_RERUN` (2), never success.
+
+`notCompared` names outcome fields a replay could not rerun. The only one allowed is
+`rescanClean`, which comes from Lane 1's discovery rescan of the patched tree; the report lists it
+(`not rerun, so not compared: rescanClean`) so a reader never takes it as replayed. Every other
+field of a patch outcome is still compared.
+
+### Replay on a sandbox host (`replay:host`)
+
+```
+pnpm --filter @affidavit/evidence replay:host <bundle.tar> --work-root <dir> \
+  --vulnerable <dir> --safe <dir> \
+  --app nodegoat --dependency-bundle <bundle store>/<sha256>.tar --bundle-store <bundle store> \
+  [--expect-sha256 <hex>]
+```
+
+An operator tool for the sandbox host (`scripts/replay-host.ts`), set up as in
+`real-judge-host.md`. It checks the bundle's integrity, then builds `createRealJudge` with the
+given source trees (at the commit the bundle's case file names) and dependency bundle, and runs
+`replay` with `notCompared: ['rescanClean']`. Nothing is signed: the signer it hands
+`createRealJudge` refuses every request. Exit codes: 0 same outcomes, 1 failed or different,
+2 usage.
+
+The targets are rebuilt from source on the replaying host, not loaded from an image archive.
+`CaseTargets.bind` refuses to run an exhibit unless each rebuilt image has the digest the
+manifest names, so a replay that reports the same outcomes also ran against the same images. This
+works because the assemble step is reproducible (`boot-recipes.md`, "Reproducible images"): the
+same tree, base and dependency bundle give the same image ID on any host with the same Docker
+image store type. A host whose build comes out different shows as an `error` naming both digests,
+never as a match.
 
 ## Stores
 
@@ -184,14 +212,10 @@ Wiring it is outside Lane 2 (see `real-judge-host.md`, "Requests for the lead an
 
 ## Not done yet
 
-- **Second machine.** The gate needs the bundle to replay on another machine. So far the replay
-  ran on the same host with a fresh Judge, fresh targets and fresh networks. This waits on the
-  shared sandbox host (P0-10).
-- **Real targets from digests.** Replay pins the case file to the manifest digests, but the
-  `TargetProvider` that boots those images is the L2-04 wiring. Until then the sandbox-host test
-  uses stub targets.
-- **Patches.** Patch records and `verifyPatch` replay are implemented and unit tested;
-  `verifyPatch` itself is in PR #17, so there is no sandbox-host patch replay yet.
+- **Second machine.** `replay:host` exists and a sealed NodeGoat bundle has replayed with it on
+  the Lane 2 host from a fresh Judge (`real-judge-host.md`). The run on a second host (the lead's
+  WSL Ubuntu) is still to do; until then the cross-host claim rests on the reproducible-build test,
+  not on a second machine.
 - **Run logs.** `RunRecord` carries stdout and stderr digests, but `JudgePort` does not return the
   logs, so they are not in the bundle.
 - **Signature.** L2-09 signs the manifest digest, and `sealVerdict` stores the attestation next

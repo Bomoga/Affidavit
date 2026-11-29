@@ -9,13 +9,14 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "eslint src",
+    "lint": "eslint src scripts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:sandbox-host": "AFFIDAVIT_SANDBOX_HOST=1 vitest run src/replay.integration.test.ts",
     "test:s3": "vitest run src/store.s3.integration.test.ts",
-    "verify": "node --import tsx src/verify-main.ts"
+    "verify": "node --import tsx src/verify-main.ts",
+    "replay:host": "node --import tsx scripts/replay-host.ts"
   },
   "dependencies": {
     "@affidavit/contracts": "workspace:*",

@@ -215,9 +215,25 @@ describe('assembleBuildArgs', () => {
     const i = args.indexOf('--network');
     expect(args[i + 1]).toBe('none');
     expect(args.filter((a) => a === '--network')).toHaveLength(1);
-    const text = args.join(' ');
+    // The one build arg is the fixed SOURCE_DATE_EPOCH; nothing else is passed in.
+    const buildArgs = args.flatMap((a, j) => (a === '--build-arg' ? [args[j + 1]] : []));
+    expect(buildArgs).toEqual(['SOURCE_DATE_EPOCH=0']);
+    const text = args
+      .filter((a) => a !== '--build-arg' && !a.startsWith('SOURCE_DATE_EPOCH='))
+      .join(' ');
     expect(text).not.toMatch(
       /--build-arg|proxy|--add-host|--secret|--ssh|--allow|host\b|registry|https?:/i,
     );
+    // Loaded into the local image store only: never pushed, never written elsewhere.
+    expect(args[args.indexOf('--output') + 1]).toBe('type=docker,rewrite-timestamp=true');
+    expect(args.filter((a) => a === '--output' || a === '-o' || a === '--push')).toEqual([
+      '--output',
+    ]);
+  });
+
+  it('turns off what made image IDs differ between builds of the same inputs', () => {
+    const args = assembleBuildArgs('/b/Dockerfile', '/b/tree', '/b/iid');
+    expect(args).toContain('--provenance=false');
+    expect(args).toContain('--sbom=false');
   });
 });
