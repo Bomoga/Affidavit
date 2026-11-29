@@ -48,6 +48,11 @@ export default defineConfig({
               target: proxyTarget,
               rewrite: (path: string) => path.replace(/^\/api/, ''),
             },
+            // The GitHub OAuth callback must land on the web origin (not under /api) so the API's
+            // state cookie, scoped to path /auth/github, is sent back on the callback request.
+            '/auth': {
+              target: proxyTarget,
+            },
           },
         },
       }

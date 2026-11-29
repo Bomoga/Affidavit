@@ -3,6 +3,7 @@ import { useId, useState, type FormEvent } from 'react';
 import {
   CreateCaseError,
   createCase,
+  getCsrfToken,
   isAcceptableCommit,
   isAcceptableRepoUrl,
 } from '../model/createCase.js';
@@ -63,7 +64,8 @@ export function RunPipeline({
     setBusy(true);
     setError(null);
     try {
-      const created = await create(apiBaseUrl, { repoUrl: repo, commit: sha });
+      const token = await getCsrfToken(apiBaseUrl);
+      const created = await create(apiBaseUrl, { repoUrl: repo, commit: sha }, fetch, token ?? undefined);
       setRuns(
         addRun(
           { caseId: created.caseId, repoUrl: repo, startedAt: new Date().toISOString() },

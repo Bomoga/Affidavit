@@ -42,21 +42,50 @@ export function isAcceptableCommit(raw: string): boolean {
 }
 
 /**
+ * Fetches a CSRF token from the API (GET /auth/csrf). Returns null when unavailable, so the dev
+ * auth path (no CSRF) is unaffected; in github auth mode the token is sent back on POST /cases.
+ */
+export async function getCsrfToken(
+  baseUrl: string,
+  doFetch: FetchLike = fetch,
+): Promise<string | null> {
+  try {
+    const base = new URL(baseUrl);
+    const prefix = base.pathname.replace(/\/+$/, '');
+    const url = new URL(base.origin);
+    url.pathname = `${prefix}/auth/csrf`;
+    const res = await doFetch(url.toString(), { credentials: 'same-origin' });
+    if (!res.ok) return null;
+    const body = (await res.json().catch(() => null)) as { token?: unknown } | null;
+    return typeof body?.token === 'string' ? body.token : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Starts a case with POST /cases. The URL is built from the configured origin only, so nothing
- * typed into the form can move the request to another host. No credentials are sent (dev auth).
+ * typed into the form can move the request to another host. The session cookie travels on the
+ * same-origin request (the Vite dev proxy); the CSRF token is sent when github auth requires it.
  */
 export async function createCase(
   baseUrl: string,
   input: CreateCaseInput,
   doFetch: FetchLike = fetch,
+  csrfToken?: string,
 ): Promise<CreateCaseResponse> {
   const base = new URL(baseUrl);
   const prefix = base.pathname.replace(/\/+$/, '');
   const url = new URL(base.origin);
   url.pathname = `${prefix}/cases`;
+  const headers: Record<string, string> = {
+    'content-type': 'application/json',
+    accept: 'application/json',
+  };
+  if (csrfToken) headers['x-csrf-token'] = csrfToken;
   const res = await doFetch(url.toString(), {
     method: 'POST',
-    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    headers,
     body: JSON.stringify({ repoUrl: input.repoUrl, commit: input.commit }),
     credentials: 'same-origin',
   });
