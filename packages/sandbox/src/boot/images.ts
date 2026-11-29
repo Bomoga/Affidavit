@@ -1,4 +1,6 @@
 import { dockerEnv } from '../docker-env.js';
+import { RUN_LABEL } from '../gvisor/args.js';
+import { IMAGE_LABEL } from './build.js';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
@@ -117,4 +119,95 @@ export async function imageVolumes(image: string): Promise<string[]> {
   );
   const v = JSON.parse(stdout) as Record<string, unknown> | null;
   return Object.keys(v ?? {}).sort();
+}
+
+/** What `pruneTargetImages` did, or why it refused to do anything. */
+export type PruneReport =
+  | { ok: false; refused: string }
+  | {
+      ok: true;
+      /** Image IDs removed (or, on a dry run, that would be tried). */
+      removed: string[];
+      /** Image IDs Docker would not remove because a container still uses them. */
+      inUse: string[];
+      /** Image IDs whose removal failed for another reason, with Docker's first error line. */
+      failed: { id: string; reason: string }[];
+    };
+
+const IMAGE_ID = /^sha256:[0-9a-f]{64}$/;
+
+/**
+ * Decides what a prune may touch, from the output of `docker ps -aq`, `docker network ls -q` (both
+ * filtered on the run label) and `docker image ls -aq --no-trunc` (filtered on the image label).
+ * Refuses while any sandbox container or network exists: a case may be between its build and its
+ * boot, and its image would be gone when the boot starts. Pure, for tests.
+ */
+export function planPrune(
+  runContainers: string,
+  runNetworks: string,
+  images: string,
+): { ok: false; refused: string } | { ok: true; ids: string[] } {
+  const lines = (s: string) =>
+    s
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l !== '');
+  const containers = lines(runContainers).length;
+  const networks = lines(runNetworks).length;
+  if (containers > 0 || networks > 0) {
+    return {
+      ok: false,
+      refused: `a sandbox run is active on this host (${containers} container(s), ${networks} network(s) with the run label); stop the workers or wait for their cases to finish`,
+    };
+  }
+  const ids = [...new Set(lines(images))];
+  const bad = ids.find((id) => !IMAGE_ID.test(id));
+  if (bad !== undefined)
+    return { ok: false, refused: `unexpected image id from docker: ${bad.slice(0, 80)}` };
+  return { ok: true, ids: ids.sort() };
+}
+
+/**
+ * Removes the target images the split build assembled (label `affidavit.sandbox.image`): the
+ * vulnerable, safe, patched and suite images of finished cases. Nothing else: base images, sidecar
+ * images, the witness runner and the patch-apply image carry no such label. Refuses while any
+ * sandbox container or network exists (`planPrune`), and never forces: an image a container still
+ * uses is reported in `inUse` and kept. Images are reproducible (`assembleBuildArgs`), so a later
+ * case rebuilds the same image ID. Operator tool (`pnpm --filter @affidavit/judge images:prune`),
+ * which also checks the worker leases first.
+ */
+export async function pruneTargetImages(opts: { dryRun?: boolean } = {}): Promise<PruneReport> {
+  const [ps, nets, imgs] = await Promise.all([
+    exec('docker', ['ps', '--all', '--quiet', '--filter', `label=${RUN_LABEL}`], {
+      env: dockerEnv(),
+    }),
+    exec('docker', ['network', 'ls', '--quiet', '--filter', `label=${RUN_LABEL}`], {
+      env: dockerEnv(),
+    }),
+    exec(
+      'docker',
+      ['image', 'ls', '--all', '--quiet', '--no-trunc', '--filter', `label=${IMAGE_LABEL}=1`],
+      { env: dockerEnv() },
+    ),
+  ]);
+  const plan = planPrune(ps.stdout, nets.stdout, imgs.stdout);
+  if (!plan.ok) return plan;
+  if (opts.dryRun === true) return { ok: true, removed: plan.ids, inUse: [], failed: [] };
+  const removed: string[] = [];
+  const inUse: string[] = [];
+  const failed: { id: string; reason: string }[] = [];
+  for (const id of plan.ids) {
+    try {
+      await exec('docker', ['image', 'rm', id], { env: dockerEnv(), timeout: 120_000 });
+      removed.push(id);
+    } catch (err) {
+      const stderr = (err as { stderr?: unknown }).stderr;
+      const text = typeof stderr === 'string' && stderr !== '' ? stderr : (err as Error).message;
+      const first = text.split('\n').find((l) => l.trim() !== '') ?? 'unknown error';
+      if (/being used|is using|conflict/i.test(text)) inUse.push(id);
+      else if (/no such image/i.test(text)) continue;
+      else failed.push({ id, reason: first.slice(0, 300) });
+    }
+  }
+  return { ok: true, removed, inUse, failed };
 }

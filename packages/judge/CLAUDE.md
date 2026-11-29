@@ -16,6 +16,7 @@ Run from this directory, or add `--filter @affidavit/judge` from the repo root.
 - `pnpm test:sandbox-host` runs the witness jail against real gVisor (needs a sandbox host, see `docs/lanes/lane2/sandbox-runner.md`)
 - `pnpm runner-image` builds the witness runner image (`docker/sandbox/witness-runner`) and prints its image ID
 - `pnpm patch-apply-image` builds the patch-apply image (`docker/sandbox/patch-apply`) and prints its image ID
+- `pnpm images:prune --work-root <dir> [--dry-run]` removes finished cases' target images (operator tool; refuses while a worker lease or a sandbox run exists; `docs/lanes/lane2/boot-recipes.md`)
 - `pnpm containment` runs the L2-01 suite with every probe as a witness and updates `docs/lanes/lane2/containment.md`. Run it after every change to `src/jail` or `packages/sandbox`.
 
 ## Real Judge entry point

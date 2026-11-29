@@ -41,6 +41,10 @@ Same variables as step 9 below, plus cosign on PATH. On 2026-11-21 on this host:
 - **Targets live in process memory.** A worker restart forgets the booted targets; the next Judge call boots again. The image IDs are expected to be stable for the same inputs, but that is not checked here, so evidence from before and after a restart may name different digests (each result is still tied to the image it ran against).
 - **`runAddedTests`** still returns null (unchanged from L2-07).
 
+## Disk on the host
+
+Target images pile up: every case builds a vulnerable, safe, patched and suite image, and nothing removes them. With the workers stopped, run `pnpm --filter @affidavit/judge images:prune --work-root <judge work root>` (`boot-recipes.md`, "Residual risk"). It refuses while a worker lease or a sandbox container or network exists. The BuildKit cache is not cleared by it.
+
 ## On the host, in order
 
 1. **gVisor runtimes, as root:** `docker/sandbox/install-gvisor.sh`, then `docker/sandbox/setup-runsc-audit.sh` (registers `runsc` and `runsc-affidavit` in `/etc/docker/daemon.json` and creates `/var/lib/affidavit-runsc`). The startup check reads the daemon config for both runtime names; pass `dockerDaemonConfig` if Docker reads another file.
