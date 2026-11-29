@@ -21,8 +21,11 @@
  *   `maxLineBytes` (a minified-looking file Semgrep may skip without a finding);
  * - the run's SARIF lists the case's rule id among the rules it loaded (a rule missing or renamed
  *   since intake is never clean);
- * - the Semgrep run reported no coverage loss. Semgrep's notifications carry no reliable path, so
- *   any notification anywhere in the tree refuses clean (global on purpose);
+ * - the Semgrep run reported no coverage loss that could touch the case file. Semgrep's
+ *   notifications carry the path only inside their message text, so a notification is set aside
+ *   only when `notificationElsewhere` proves it names another existing file (Semgrep OSS matches
+ *   each file on its own, so a file it could not scan cannot hide a finding in the case file);
+ *   every other notification refuses clean, as before;
  * - no finding of the same rule id is in that file, as any member of any merged candidate or as a
  *   skipped finding. Lines move when a patch adds or removes lines, so the file and rule are
  *   compared, not the exact range: a second finding of the same rule elsewhere in the same file
@@ -343,8 +346,48 @@ async function scan(
     );
   if (present) return refuse('finding-present', candidates);
   if (!loadedRules(reports).has(original.ruleId)) return refuse('rule-not-loaded', candidates);
-  if (partial) return refuse('scan-partial', candidates);
+  const listDir = deps.listDir ?? ((d: string) => readdirSync(d));
+  const blocking = run.notifications.filter(
+    (n) => !notificationElsewhere(n, original.file, root, listDir),
+  );
+  if (blocking.length > 0) return refuse('scan-partial', candidates);
   return { clean: true, reason: 'clean', candidates };
+}
+
+/** The two Semgrep notification shapes whose message names exactly one scanned file. */
+const SEMGREP_FILE_NOTICES: readonly { id: string; pattern: RegExp }[] = [
+  { id: 'Syntax error', pattern: /^Syntax error at line \/src\/([^\n]+?):\d+:(?:\n|$)/ },
+  { id: 'Timeout', pattern: /^Timeout when running [\w.-]+ on \/src\/([^\n]+?):(?:\n|$)/ },
+];
+
+/**
+ * True only when a Semgrep notification provably concerns a file other than the case file, so
+ * it cannot mean the case file went unscanned. All of these must hold, or the notification counts
+ * as a coverage loss of the case file:
+ *
+ * - its id and message have one of the two known shapes (`Syntax error at line /src/<path>:<n>:`
+ *   or `Timeout when running <rule> on /src/<path>:`); any other notification (a fatal error, a
+ *   skipped file, a shape a newer Semgrep prints) stays global;
+ * - the case file's path appears nowhere in the message, so a file name crafted to look like
+ *   another path cannot hide a notification about the case file;
+ * - `<path>` is a safe relative path to a regular file that exists with that exact spelling in the
+ *   scanned snapshot, and is not the case file.
+ *
+ * The message is repository-controlled text (file names); it is only matched, never logged here.
+ */
+export function notificationElsewhere(
+  n: { id?: string; message: string },
+  caseFile: string,
+  root: string,
+  listDir: (dir: string) => string[],
+): boolean {
+  if (n.message.includes(caseFile)) return false;
+  const shape = SEMGREP_FILE_NOTICES.find((s) => s.id === n.id);
+  const path = shape?.pattern.exec(n.message)?.[1];
+  if (path === undefined || path === caseFile) return false;
+  const parts = pathParts(path);
+  if (parts === null) return false;
+  return existsExactly(root, parts, listDir);
 }
 
 /** Lane 1's `RescanPort` (contracts `ports/index.ts`), built once per worker. */
