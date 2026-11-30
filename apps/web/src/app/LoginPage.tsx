@@ -1,16 +1,48 @@
 import { Link } from '@tanstack/react-router';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { useSourceConfig } from './source.js';
 
 /**
  * The sign-in page. In github auth mode the API rejects unauthenticated requests with 401 and the
- * router redirects here. The button opens the API's GitHub OAuth flow, which redirects to GitHub
- * and back to the API callback; the API sets a session cookie and redirects here.
+ * router redirects here. The button opens the API's GitHub OAuth flow in a popup window (GitHub
+ * blocks iframe embedding with X-Frame-Options, so a same-tab navigation leaves the preview
+ * iframe without the session cookie). When the popup returns to the app origin the cookie is
+ * shared and the page reloads to pick it up.
  */
 export function LoginPage() {
   const source = useSourceConfig();
   const uid = useId();
   const apiBaseUrl = source.mode === 'live' ? source.apiBaseUrl : undefined;
+  const [signingIn, setSigningIn] = useState(false);
+
+  function handleSignIn() {
+    if (!apiBaseUrl) return;
+    setSigningIn(true);
+    const popup = window.open(`${apiBaseUrl}/auth/github/login`, 'github-auth', 'width=600,height=700');
+    if (!popup) {
+      setSigningIn(false);
+      return;
+    }
+    const timer = setInterval(() => {
+      if (popup.closed) {
+        clearInterval(timer);
+        setSigningIn(false);
+        window.location.reload();
+        return;
+      }
+      try {
+        // While the popup is on GitHub's domain this throws a cross-origin error; once it
+        // returns to our origin the OAuth flow is done and the session cookie is shared.
+        if (popup.location.origin === window.location.origin) {
+          clearInterval(timer);
+          popup.close();
+          window.location.reload();
+        }
+      } catch {
+        // Cross-origin — popup is still on GitHub, keep polling.
+      }
+    }, 500);
+  }
 
   return (
     <>
@@ -21,9 +53,14 @@ export function LoginPage() {
           Sign in with GitHub to open case files, run pipelines, and watch the trial unfold live.
         </p>
         {apiBaseUrl ? (
-          <a className="run-submit login-button" href={`${apiBaseUrl}/auth/github/login`}>
-            Sign in with GitHub
-          </a>
+          <button
+            type="button"
+            className="run-submit login-button"
+            onClick={handleSignIn}
+            disabled={signingIn}
+          >
+            {signingIn ? 'Signing in...' : 'Sign in with GitHub'}
+          </button>
         ) : (
           <p role="alert">This build has no API address, so sign-in is not available here.</p>
         )}
