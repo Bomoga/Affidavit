@@ -62,10 +62,15 @@ export function devAuth(config: DevAuthConfig): AuthProvider {
  * which `__Host-` does not allow, so it keeps its plain name.
  */
 export function sessionCookieName(secure: boolean): string {
-  return secure ? '__Host-affidavit_session' : 'affidavit_session';
+  // The __Host- prefix forbids a Domain attribute, but the preview proxy rewrites cookie
+  // attributes for iframe embedding (it may add Domain), which would make the browser reject a
+  // __Host- cookie. In preview mode use the plain name so the cookie survives the proxy.
+  const isPreview = process.env.BASE44_PREVIEW_MODE === '1';
+  return secure && !isPreview ? '__Host-affidavit_session' : 'affidavit_session';
 }
 export function csrfCookieName(secure: boolean): string {
-  return secure ? '__Host-affidavit_csrf' : 'affidavit_csrf';
+  const isPreview = process.env.BASE44_PREVIEW_MODE === '1';
+  return secure && !isPreview ? '__Host-affidavit_csrf' : 'affidavit_csrf';
 }
 export const STATE_COOKIE = 'affidavit_oauth_state';
 export const SESSION_TTL_MS = SESSION_ABSOLUTE_TTL_MS;
@@ -337,7 +342,10 @@ export function githubAuth(config: GithubAuthConfig, deps: GithubAuthDeps = {}):
         signed: true,
         httpOnly: true,
         secure,
-        sameSite: 'lax',
+        // In preview mode the callback is a cross-site redirect from GitHub through the preview
+        // proxy; SameSite=None (with Secure) ensures the cookie is set and travels on same-origin
+        // fetches regardless of proxy cookie rewriting.
+        sameSite: isPreview ? 'none' : 'lax',
         path: '/',
         maxAge: SESSION_TTL_MS / 1000,
       });
