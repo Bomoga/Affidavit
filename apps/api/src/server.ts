@@ -6,6 +6,7 @@ import type { CaseBackend } from './backend.js';
 import { ConfigError, isLoopbackHost, type ApiConfig } from './config.js';
 import { MemoryCaseBackend } from './memory-backend.js';
 import { PgCaseBackend } from './pg-backend.js';
+import { PgSessionStore } from './pg-session-store.js';
 
 /** The backend the config selects. The memory store seeds the two fixture trials for dev. */
 export async function backendFromConfig(config: ApiConfig): Promise<CaseBackend> {
@@ -32,9 +33,21 @@ export async function startServer(
     throw new ConfigError(['AFFIDAVIT_AUTH=dev only listens on a loopback address']);
   }
   const backend = extra.backend ?? (await backendFromConfig(config));
-  const app = await buildApp({ ...extra, config, backend });
+
+  // When the store is Postgres, back sessions with a PgSessionStore so they survive API restarts
+  // (the platform recycles the API container roughly every minute; the in-process
+  // MemorySessionStore loses every session on each restart).
+  let sessionPool: ReturnType<typeof openPool> | undefined;
+  let sessions = extra.sessions;
+  if (!sessions && config.store === 'postgres' && config.databaseUrl) {
+    sessionPool = await openPool(config.databaseUrl, 'affidavit_app', () => undefined);
+    sessions = new PgSessionStore(await sessionPool);
+  }
+
+  const app = await buildApp({ ...extra, config, backend, ...(sessions ? { sessions } : {}) });
   app.addHook('onClose', async () => {
     await backend.close();
+    if (sessionPool) await (await sessionPool).end();
   });
   await app.listen({ host: config.host, port: config.port });
   const addr = app.server.address() as AddressInfo | null;
