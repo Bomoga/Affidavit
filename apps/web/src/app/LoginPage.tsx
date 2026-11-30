@@ -31,9 +31,13 @@ export function LoginPage() {
         return;
       }
       try {
-        // While the popup is on GitHub's domain this throws a cross-origin error; once it
-        // returns to our origin the OAuth flow is done and the session cookie is shared.
-        if (popup.location.origin === window.location.origin) {
+        // The popup starts on our origin at /api/auth/github/login, then redirects to
+        // GitHub (cross-origin, throws), then comes back to our origin at / or /auth/...
+        // Only treat it as done when it's back on our origin AND past the login URL.
+        if (
+          popup.location.origin === window.location.origin &&
+          !popup.location.pathname.startsWith('/api/auth/github/login')
+        ) {
           clearInterval(timer);
           popup.close();
           window.location.reload();
