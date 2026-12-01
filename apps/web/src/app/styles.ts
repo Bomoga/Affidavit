@@ -92,6 +92,19 @@ main:focus { outline: none; }
 }
 .site-header nav a:hover { color: var(--color-text); border-bottom-color: var(--color-muted); }
 .site-header nav a[data-status="active"] { color: var(--color-text); border-bottom-color: var(--color-accent); }
+.site-header nav .nav-button {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  color: var(--color-muted);
+  background: none;
+  border: none;
+  border-bottom: 1px solid transparent;
+  padding: var(--space-1) 0;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+.site-header nav .nav-button:hover { color: var(--color-text); border-bottom-color: var(--color-muted); }
 .crumbs { padding-top: var(--space-5); margin: 0 0 var(--space-4); }
 .crumbs ol { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 0.75rem; }
 .crumbs li { color: var(--color-muted); }

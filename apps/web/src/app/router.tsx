@@ -6,6 +6,7 @@ import {
   Link,
   Outlet,
   RouterProvider,
+  useNavigate,
   useRouterState,
   type RouterHistory,
 } from '@tanstack/react-router';
@@ -35,8 +36,12 @@ function ConfigErrorPage() {
 function Layout() {
   const source = useSourceConfig();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const navigate = useNavigate();
   const mainRef = useRef<HTMLElement>(null);
   const previous = useRef(pathname);
+  const gate = useAuthGate(source);
+  const apiBaseUrl = source.mode === 'live' ? source.apiBaseUrl : undefined;
+
   // After a client-side navigation, move focus to the content so keyboard and screen reader
   // users land on the new page instead of the link they activated.
   // Comparing with the previous path (not a first-run flag) keeps this correct when StrictMode
@@ -47,7 +52,31 @@ function Layout() {
       mainRef.current?.focus();
     }
   }, [pathname]);
-  const gate = useAuthGate(source);
+
+  // When already authenticated, /login would re-render the LoginPage and trap the user in a
+  // sign-in loop. Redirect to the case list instead.
+  useEffect(() => {
+    if (gate === 'ok' && pathname === '/login') {
+      navigate({ to: '/' });
+    }
+  }, [gate, pathname, navigate]);
+
+  async function handleSignOut() {
+    if (!apiBaseUrl) return;
+    try {
+      const csrfRes = await fetch(`${apiBaseUrl}/auth/csrf`, { credentials: 'same-origin' });
+      const { token } = await csrfRes.json();
+      await fetch(`${apiBaseUrl}/auth/logout`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'x-csrf-token': token },
+      });
+    } catch {
+      // Even if the server call fails, clearing the cookie is best-effort.
+    }
+    window.location.reload();
+  }
+
   return (
     <>
       <style>{APP_CSS}</style>
@@ -59,7 +88,13 @@ function Layout() {
           <p className="brand">Affidavit</p>
           <nav aria-label="Primary">
             <Link to="/">Case files</Link>
-            <Link to="/login">Sign in</Link>
+            {gate === 'ok' ? (
+              <button type="button" onClick={handleSignOut} className="nav-button">
+                Sign out
+              </button>
+            ) : (
+              <Link to="/login">Sign in</Link>
+            )}
           </nav>
         </div>
       </header>
@@ -70,6 +105,8 @@ function Layout() {
           <LoginPage />
         ) : gate === 'checking' ? (
           <p role="status">Checking sign-in.</p>
+        ) : gate === 'ok' && pathname === '/login' ? (
+          <p role="status">Redirecting…</p>
         ) : (
           <Outlet />
         )}
