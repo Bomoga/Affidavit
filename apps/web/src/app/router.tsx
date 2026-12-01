@@ -53,6 +53,20 @@ function Layout() {
     }
   }, [pathname]);
 
+  // If this page loaded inside a popup (the OAuth sign-in flow opens a popup that redirects
+  // back here after GitHub authorization), notify the opener window so it can reload and
+  // pick up the session cookie. popup.location access is blocked in sandboxed iframes, so
+  // the LoginPage listens for this postMessage instead of polling the popup's URL.
+  useEffect(() => {
+    if (window.opener && !window.opener.closed) {
+      try {
+        window.opener.postMessage({ type: 'affidavit-auth-success' }, window.location.origin);
+      } catch {
+        // Opener might be restricted; the popup-closed fallback in LoginPage handles it.
+      }
+    }
+  }, []);
+
   // When already authenticated, /login would re-render the LoginPage and trap the user in a
   // sign-in loop. Redirect to the case list instead.
   useEffect(() => {

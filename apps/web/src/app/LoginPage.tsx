@@ -1,19 +1,34 @@
 import { Link } from '@tanstack/react-router';
-import { useId, useState } from 'react';
+import { useId, useEffect, useState } from 'react';
 import { useSourceConfig } from './source.js';
 
 /**
  * The sign-in page. In github auth mode the API rejects unauthenticated requests with 401 and the
  * router redirects here. The button opens the API's GitHub OAuth flow in a popup window (GitHub
  * blocks iframe embedding with X-Frame-Options, so a same-tab navigation leaves the preview
- * iframe without the session cookie). When the popup returns to the app origin the cookie is
- * shared and the page reloads to pick it up.
+ * iframe without the session cookie). When the popup completes the OAuth flow and lands on the
+ * app, the Layout sends a postMessage back to this window, which reloads to pick up the shared
+ * session cookie. We also poll popup.closed as a fallback.
  */
 export function LoginPage() {
   const source = useSourceConfig();
   const uid = useId();
   const apiBaseUrl = source.mode === 'live' ? source.apiBaseUrl : undefined;
   const [signingIn, setSigningIn] = useState(false);
+
+  // Listen for a postMessage from the popup (sent by the Layout when it loads inside the popup
+  // after the OAuth redirect). This is the primary completion signal — popup.location access is
+  // blocked in sandboxed preview iframes, so we can't poll the popup's URL directly.
+  useEffect(() => {
+    if (!signingIn) return;
+    const handler = (event: MessageEvent) => {
+      if (event.origin === window.location.origin && event.data?.type === 'affidavit-auth-success') {
+        window.location.reload();
+      }
+    };
+    window.addEventListener('message', handler);
+    return () => window.removeEventListener('message', handler);
+  }, [signingIn]);
 
   function handleSignIn() {
     if (!apiBaseUrl) return;
@@ -23,29 +38,15 @@ export function LoginPage() {
       setSigningIn(false);
       return;
     }
+    // Fallback: if the user closes the popup manually, reload to check if the session
+    // cookie was already set (the OAuth flow may have completed before they closed it).
     const timer = setInterval(() => {
       if (popup.closed) {
         clearInterval(timer);
         setSigningIn(false);
         window.location.reload();
-        return;
       }
-      try {
-        // The popup starts on our origin at /api/auth/github/login, then redirects to
-        // GitHub (cross-origin, throws), then comes back to our origin at / or /auth/...
-        // Only treat it as done when it's back on our origin AND past the login URL.
-        if (
-          popup.location.origin === window.location.origin &&
-          !popup.location.pathname.startsWith('/api/auth/github/login')
-        ) {
-          clearInterval(timer);
-          popup.close();
-          window.location.reload();
-        }
-      } catch {
-        // Cross-origin — popup is still on GitHub, keep polling.
-      }
-    }, 500);
+    }, 1000);
   }
 
   return (
