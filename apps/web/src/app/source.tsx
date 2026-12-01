@@ -17,7 +17,14 @@ import {
  */
 export type SourceConfig =
   | { mode: 'fake' }
-  | { mode: 'live'; transport: StreamTransport; backoff?: BackoffPolicy; maxEvents?: number }
+  | {
+      mode: 'live';
+      transport: StreamTransport;
+      /** API origin for writes (POST /cases). Set from VITE_AFFIDAVIT_API_URL. */
+      apiBaseUrl?: string;
+      backoff?: BackoffPolicy;
+      maxEvents?: number;
+    }
   /** Live was requested but the API URL is missing or not allowed. */
   | { mode: 'config-error' };
 
@@ -39,7 +46,7 @@ export function sourceFromEnv(
   if (env.VITE_AFFIDAVIT_SOURCE !== 'live') return { mode: 'fake' };
   const baseUrl = env.VITE_AFFIDAVIT_API_URL;
   if (!baseUrl || !isSafeBaseUrl(baseUrl)) return { mode: 'config-error' };
-  return { mode: 'live', transport: createSseTransport({ baseUrl, ...sse }) };
+  return { mode: 'live', transport: createSseTransport({ baseUrl, ...sse }), apiBaseUrl: baseUrl };
 }
 
 const EMPTY: StreamSnapshot = {

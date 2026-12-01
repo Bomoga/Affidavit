@@ -6,12 +6,14 @@ import {
   Link,
   Outlet,
   RouterProvider,
+  useNavigate,
   useRouterState,
   type RouterHistory,
 } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
-import { CaseListPage, CasePage, NotFoundPage } from './pages.js';
+import { CaseListPage, CasePage, LoginPage, NotFoundPage } from './pages.js';
 import { SourceProvider, useSourceConfig, type SourceConfig } from './source.js';
+import { useAuthGate } from './authGate.js';
 import { APP_CSS } from './styles.js';
 
 function ConfigErrorPage() {
@@ -34,8 +36,12 @@ function ConfigErrorPage() {
 function Layout() {
   const source = useSourceConfig();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const navigate = useNavigate();
   const mainRef = useRef<HTMLElement>(null);
   const previous = useRef(pathname);
+  const gate = useAuthGate(source);
+  const apiBaseUrl = source.mode === 'live' ? source.apiBaseUrl : undefined;
+
   // After a client-side navigation, move focus to the content so keyboard and screen reader
   // users land on the new page instead of the link they activated.
   // Comparing with the previous path (not a first-run flag) keeps this correct when StrictMode
@@ -46,6 +52,45 @@ function Layout() {
       mainRef.current?.focus();
     }
   }, [pathname]);
+
+  // If this page loaded inside a popup (the OAuth sign-in flow opens a popup that redirects
+  // back here after GitHub authorization), notify the opener window so it can reload and
+  // pick up the session cookie. popup.location access is blocked in sandboxed iframes, so
+  // the LoginPage listens for this postMessage instead of polling the popup's URL.
+  useEffect(() => {
+    if (window.opener && !window.opener.closed) {
+      try {
+        window.opener.postMessage({ type: 'affidavit-auth-success' }, window.location.origin);
+      } catch {
+        // Opener might be restricted; the popup-closed fallback in LoginPage handles it.
+      }
+    }
+  }, []);
+
+  // When already authenticated, /login would re-render the LoginPage and trap the user in a
+  // sign-in loop. Redirect to the case list instead.
+  useEffect(() => {
+    if (gate === 'ok' && pathname === '/login') {
+      navigate({ to: '/' });
+    }
+  }, [gate, pathname, navigate]);
+
+  async function handleSignOut() {
+    if (!apiBaseUrl) return;
+    try {
+      const csrfRes = await fetch(`${apiBaseUrl}/auth/csrf`, { credentials: 'same-origin' });
+      const { token } = await csrfRes.json();
+      await fetch(`${apiBaseUrl}/auth/logout`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'x-csrf-token': token },
+      });
+    } catch {
+      // Even if the server call fails, clearing the cookie is best-effort.
+    }
+    window.location.reload();
+  }
+
   return (
     <>
       <style>{APP_CSS}</style>
@@ -57,11 +102,28 @@ function Layout() {
           <p className="brand">Affidavit</p>
           <nav aria-label="Primary">
             <Link to="/">Case files</Link>
+            {gate === 'ok' ? (
+              <button type="button" onClick={handleSignOut} className="nav-button">
+                Sign out
+              </button>
+            ) : (
+              <Link to="/login">Sign in</Link>
+            )}
           </nav>
         </div>
       </header>
       <main id="main" tabIndex={-1} ref={mainRef}>
-        {source.mode === 'config-error' ? <ConfigErrorPage /> : <Outlet />}
+        {source.mode === 'config-error' ? (
+          <ConfigErrorPage />
+        ) : gate === 'unauthenticated' ? (
+          <LoginPage />
+        ) : gate === 'checking' ? (
+          <p role="status">Checking sign-in.</p>
+        ) : gate === 'ok' && pathname === '/login' ? (
+          <p role="status">Redirecting…</p>
+        ) : (
+          <Outlet />
+        )}
       </main>
       <footer className="site-footer">
         <p>Case content is untrusted data and is shown as plain text only.</p>
@@ -81,7 +143,12 @@ const caseRoute = createRoute({
   path: '/cases/$caseId',
   component: CasePage,
 });
-const routeTree = rootRoute.addChildren([indexRoute, caseRoute]);
+const loginRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/login',
+  component: LoginPage,
+});
+const routeTree = rootRoute.addChildren([indexRoute, caseRoute, loginRoute]);
 
 export function createAppRouter(history?: RouterHistory) {
   return createRouter({ routeTree, ...(history ? { history } : {}) });

@@ -111,9 +111,9 @@ describe('live case page', () => {
     expect(transport.opens).toEqual([]);
   });
 
-  it('lists no fixtures in live mode', async () => {
+  it('offers a run form instead of fixtures in live mode', async () => {
     renderApp('/', live(createFakeTransport({ events: GATE })));
-    expect(await screen.findByText(/no list of cases/)).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Run a pipeline' })).toBeTruthy();
     expect(screen.queryByRole('table', { name: 'Case files' })).toBeNull();
   });
 

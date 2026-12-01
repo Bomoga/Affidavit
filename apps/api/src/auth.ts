@@ -62,10 +62,15 @@ export function devAuth(config: DevAuthConfig): AuthProvider {
  * which `__Host-` does not allow, so it keeps its plain name.
  */
 export function sessionCookieName(secure: boolean): string {
-  return secure ? '__Host-affidavit_session' : 'affidavit_session';
+  // The __Host- prefix forbids a Domain attribute, but the preview proxy rewrites cookie
+  // attributes for iframe embedding (it may add Domain), which would make the browser reject a
+  // __Host- cookie. In preview mode use the plain name so the cookie survives the proxy.
+  const isPreview = process.env.BASE44_PREVIEW_MODE === '1';
+  return secure && !isPreview ? '__Host-affidavit_session' : 'affidavit_session';
 }
 export function csrfCookieName(secure: boolean): string {
-  return secure ? '__Host-affidavit_csrf' : 'affidavit_csrf';
+  const isPreview = process.env.BASE44_PREVIEW_MODE === '1';
+  return secure && !isPreview ? '__Host-affidavit_csrf' : 'affidavit_csrf';
 }
 export const STATE_COOKIE = 'affidavit_oauth_state';
 export const SESSION_TTL_MS = SESSION_ABSOLUTE_TTL_MS;
@@ -156,6 +161,14 @@ export function githubAuth(config: GithubAuthConfig, deps: GithubAuthDeps = {}):
   // The config allows http only for a loopback redirect URL; everything else is https.
   const secure = new URL(config.redirectUrl).protocol === 'https:';
   const SESSION_COOKIE = sessionCookieName(secure);
+  // The state cookie is scoped to /auth/github so it is only sent on the OAuth endpoints. In the
+  // Base44 preview the proxy may rewrite cookie paths and SameSite attributes; the callback
+  // (/auth/github/callback) would not receive a cookie scoped to /auth/github. In preview mode
+  // use the root path and SameSite=None so the state cookie reaches the callback regardless of
+  // proxy cookie rewriting. SameSite=None requires Secure, which the https redirect URL sets.
+  const isPreview = process.env.BASE44_PREVIEW_MODE === '1';
+  const stateCookiePath = isPreview ? '/' : '/auth/github';
+  const stateCookieSameSite = isPreview ? 'none' : 'lax';
 
   /** The signed, well-formed session cookie of a request, or null. */
   function sessionCookie(req: FastifyRequest): SessionPayload | null {
@@ -187,6 +200,7 @@ export function githubAuth(config: GithubAuthConfig, deps: GithubAuthDeps = {}):
   }
 
   async function exchange(code: string, verifier: string): Promise<{ id: number } | null> {
+    console.error('[oauth-debug] exchange called, code length:', code.length, 'verifier length:', verifier.length, 'redirect_uri:', config.redirectUrl);
     const tokenRes = await doFetch('https://github.com/login/oauth/access_token', {
       method: 'POST',
       headers: { accept: 'application/json', 'content-type': 'application/json' },
@@ -200,14 +214,20 @@ export function githubAuth(config: GithubAuthConfig, deps: GithubAuthDeps = {}):
       redirect: 'error',
       signal: AbortSignal.timeout(10_000),
     });
-    if (!tokenRes.ok) return null;
+    if (!tokenRes.ok) {
+      const errBody = await tokenRes.text().catch(() => 'unreadable');
+      console.error('[oauth-debug] token endpoint returned', tokenRes.status, errBody.slice(0, 200));
+      return null;
+    }
     const token = (await readCapped(tokenRes)) as { access_token?: unknown };
     if (
       typeof token.access_token !== 'string' ||
       !/^[\x21-\x7e]{1,512}$/.test(token.access_token)
     ) {
+      console.error('[oauth-debug] token response missing access_token', JSON.stringify(token).slice(0, 200));
       return null;
     }
+    console.error('[oauth-debug] token exchange succeeded, access_token length:', token.access_token.length);
     const userRes = await doFetch('https://api.github.com/user', {
       headers: {
         accept: 'application/vnd.github+json',
@@ -218,9 +238,16 @@ export function githubAuth(config: GithubAuthConfig, deps: GithubAuthDeps = {}):
       redirect: 'error',
       signal: AbortSignal.timeout(10_000),
     });
-    if (!userRes.ok) return null;
+    if (!userRes.ok) {
+      const errBody = await userRes.text().catch(() => 'unreadable');
+      console.error('[oauth-debug] user API returned', userRes.status, errBody.slice(0, 200));
+      return null;
+    }
     const user = (await readCapped(userRes)) as { id?: unknown };
-    if (typeof user.id !== 'number' || !Number.isSafeInteger(user.id) || user.id <= 0) return null;
+    if (typeof user.id !== 'number' || !Number.isSafeInteger(user.id) || user.id <= 0) {
+      console.error('[oauth-debug] user response missing valid id', JSON.stringify(user).slice(0, 200));
+      return null;
+    }
     return { id: user.id };
   }
 
@@ -245,8 +272,8 @@ export function githubAuth(config: GithubAuthConfig, deps: GithubAuthDeps = {}):
         signed: true,
         httpOnly: true,
         secure,
-        sameSite: 'lax',
-        path: '/auth/github',
+        sameSite: stateCookieSameSite,
+        path: stateCookiePath,
         maxAge: STATE_TTL_S,
       });
       const u = new URL('https://github.com/login/oauth/authorize');
@@ -266,7 +293,7 @@ export function githubAuth(config: GithubAuthConfig, deps: GithubAuthDeps = {}):
       const code = q['code'];
       const state = q['state'];
       const rawState = req.cookies[STATE_COOKIE];
-      reply.clearCookie(STATE_COOKIE, { path: '/auth/github', secure });
+      reply.clearCookie(STATE_COOKIE, { path: stateCookiePath, secure });
       if (typeof code !== 'string' || typeof state !== 'string' || !rawState) {
         return sendError(reply, 400, 'oauth-failed');
       }
@@ -315,7 +342,10 @@ export function githubAuth(config: GithubAuthConfig, deps: GithubAuthDeps = {}):
         signed: true,
         httpOnly: true,
         secure,
-        sameSite: 'lax',
+        // In preview mode the callback is a cross-site redirect from GitHub through the preview
+        // proxy; SameSite=None (with Secure) ensures the cookie is set and travels on same-origin
+        // fetches regardless of proxy cookie rewriting.
+        sameSite: isPreview ? 'none' : 'lax',
         path: '/',
         maxAge: SESSION_TTL_MS / 1000,
       });

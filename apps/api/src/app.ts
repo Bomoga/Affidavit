@@ -15,6 +15,7 @@ import Fastify, {
   type preHandlerAsyncHookHandler,
   type preHandlerHookHandler,
 } from 'fastify';
+import { provisionTenant } from '@affidavit/db';
 import {
   devAuth,
   githubAuth,
@@ -102,6 +103,31 @@ export function isAcceptableRepoUrl(raw: string): boolean {
   );
 }
 
+/**
+ * In the Base44 preview a GitHub user signs in for real, but the dev database holds no tenant row
+ * for them (only the owner can create one; the app role cannot, by design). To let a first-time
+ * user sign in and run a pipeline without a manual provisioning step, the preview auto-provisions
+ * the tenant on first sign-in using the owner connection. Gated on BASE44_PREVIEW_MODE so the
+ * production provisioning gate (owner-provisioned tenants only) is unchanged.
+ */
+function previewProvisionCheck(
+  backend: CaseBackend,
+): (tenantId: string) => Promise<boolean> {
+  const ownerUrl = process.env.AFFIDAVIT_OWNER_DATABASE_URL;
+  if (process.env.BASE44_PREVIEW_MODE !== '1' || !ownerUrl) {
+    return (tenantId) => backend.isProvisioned(tenantId);
+  }
+  return async (tenantId) => {
+    if (await backend.isProvisioned(tenantId)) return true;
+    try {
+      await provisionTenant(ownerUrl, tenantId);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+}
+
 export function authFromConfig(config: ApiConfig, deps: GithubAuthDeps = {}): AuthProvider {
   return config.auth.mode === 'dev' ? devAuth(config.auth) : githubAuth(config.auth, deps);
 }
@@ -114,7 +140,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     authFromConfig(config, {
       ...(options.fetch ? { fetch: options.fetch } : {}),
       ...(options.sessions ? { sessions: options.sessions } : {}),
-      isProvisioned: (tenantId) => backend.isProvisioned(tenantId),
+      isProvisioned: previewProvisionCheck(backend),
       now,
     });
   const secrets = secretsOf(config);

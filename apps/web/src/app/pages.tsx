@@ -5,6 +5,8 @@ import { buildCaseView } from '../model/caseView.js';
 import { SAFE_CASE_ID, type BackoffPolicy, type StreamTransport } from '../model/liveStream.js';
 import { CaseFile, ConnectionStatus } from './CaseFile.js';
 import { Dashboard } from './Dashboard.js';
+import { LoginPage } from './LoginPage.js';
+import { RunPipeline } from './RunPipeline.js';
 import {
   CaseNotFoundError,
   getCaseEvents,
@@ -46,16 +48,14 @@ const caseQuery = (slug: string) =>
 
 export function CaseListPage() {
   useDocumentTitle('Case files - Affidavit');
-  const live = useSourceConfig().mode === 'live';
+  const source = useSourceConfig();
+  const live = source.mode === 'live';
   const q = useQuery({ ...caseListQuery, enabled: !live });
-  if (live)
+  if (source.mode === 'live')
     return (
       <>
         <h1 id="page-heading">Case files</h1>
-        <p>
-          This view is connected to the live API, which has no list of cases. Open a case by its
-          address, for example /cases/your-case-id.
-        </p>
+        <RunPipeline {...(source.apiBaseUrl ? { apiBaseUrl: source.apiBaseUrl } : {})} />
       </>
     );
   return (
@@ -172,6 +172,8 @@ function FixtureCasePage({ caseId }: { caseId: string }) {
     </>
   );
 }
+
+export { LoginPage };
 
 export function NotFoundPage() {
   useDocumentTitle('Case file not found - Affidavit');
