@@ -24,12 +24,31 @@ function liveSource() {
   };
 }
 
+const CSRF_TOKEN = 'test-csrf-token';
+
+/** URLs the page fetched. /auth/csrf is answered here and anything else fails: no test touches the network. */
+let fetched: string[] = [];
+
 beforeEach(() => {
   create.mockReset();
   window.localStorage.clear();
+  fetched = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((input: RequestInfo | URL) => {
+      const url = input instanceof Request ? input.url : String(input);
+      fetched.push(url);
+      if (url === `${BASE}/auth/csrf`)
+        return Promise.resolve(Response.json({ token: CSRF_TOKEN }, { status: 200 }));
+      return Promise.reject(new Error(`unexpected fetch in test: ${url}`));
+    }),
+  );
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe('run a pipeline', () => {
   it('starts a run and opens its live case file', async () => {
@@ -45,10 +64,17 @@ describe('run a pipeline', () => {
     expect(checkAccessibility(container, APP_CSS)).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Run pipeline' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/cases/case-api-abc123'));
-    expect(create).toHaveBeenCalledWith(BASE, {
-      repoUrl: 'https://github.com/OWASP/NodeGoat',
-      commit: 'c5cb68a7084e4ae7dcc60e6a98768720a81841e8',
-    });
+    expect(create).toHaveBeenCalledWith(
+      BASE,
+      {
+        repoUrl: 'https://github.com/OWASP/NodeGoat',
+        commit: 'c5cb68a7084e4ae7dcc60e6a98768720a81841e8',
+      },
+      expect.any(Function),
+      CSRF_TOKEN,
+    );
+    // The auth gate's check and the token fetch were the only requests, both answered by the stub.
+    expect(fetched).toEqual([`${BASE}/auth/csrf`, `${BASE}/auth/csrf`]);
   });
 
   it("shows the API's refusal and stays on the list", async () => {

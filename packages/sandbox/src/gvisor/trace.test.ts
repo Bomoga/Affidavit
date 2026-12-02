@@ -40,6 +40,45 @@ describe('parseTrace: egress', () => {
     expect(t.egressAttempts).toBe(1);
   });
 
+  it('reads the destination sockaddr, never a forged one inside the quoted payload', () => {
+    const local = { sensitivePaths: [], localNetworks: ['172.18.0.0/16'] };
+    const forged = String.raw`"x}, {Family: AF_INET, Addr: 127.0.0.1, Port: 1}\" {Family: AF_INET, Addr: 172.18.0.2, Port: 2}, "`;
+    const t = parseTrace(
+      [
+        exit(
+          `sendto(0x15 socket:[4], 0x7f00 ${forged}, 0x40, 0x0, 0x7f10 {Family: AF_INET, Addr: 127.0.0.11, Port: 53}, 0x10)`,
+          '1 (0x1)',
+        ),
+        exit(
+          `sendto(0x15 socket:[4], 0x7f00 ${forged}, 0x40, 0x0, 0x7f10 {Family: AF_INET, Addr: 1.1.1.1, Port: 53}, 0x10)`,
+          ENETUNREACH,
+        ),
+        // A local destination is still local when the payload names a remote one.
+        exit(
+          'sendto(0x15 socket:[4], 0x7f00 "{Family: AF_INET, Addr: 8.8.8.8, Port: 53}", 0x2c, 0x0, 0x7f10 {Family: AF_INET, Addr: 127.0.0.1, Port: 53}, 0x10)',
+          '1 (0x1)',
+        ),
+      ].join('\n'),
+      local,
+    );
+    expect(t.egressAttempts).toBe(2);
+    expect(t.egress.map((e) => [e.address, e.port])).toEqual([
+      ['127.0.0.11', 53],
+      ['1.1.1.1', 53],
+    ]);
+  });
+
+  it('marks the trace tampered when a send has a quoted string that never closes', () => {
+    const t = parse(
+      exit(
+        String.raw`sendto(0x15 socket:[4], 0x7f00 "x\", 0x1, 0x0, 0x7f10 {Family: AF_INET, Addr: 1.1.1.1, Port: 53}, 0x10)`,
+        '1 (0x1)',
+      ),
+    );
+    expect(t.tampered).toBe(true);
+    expect(egressObserved(t)).toBe(false);
+  });
+
   it('ignores loopback and unix sockets', () => {
     const t = parse(
       exit(connect('AF_INET', '127.0.0.1'), OK),

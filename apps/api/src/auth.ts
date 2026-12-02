@@ -30,8 +30,12 @@ export interface AuthProvider {
    * refreshing it. An open event stream re-checks this on every poll.
    */
   sessionLive(req: FastifyRequest): Promise<boolean>;
-  /** Cookie settings when `usesCookies`: Secure flag and the CSRF secret cookie name. */
-  readonly cookies?: { secure: boolean; csrfName: string };
+  /**
+   * Cookie settings when `usesCookies`: Secure flag, the CSRF secret cookie name, and the
+   * SameSite value for the CSRF secret cookie ('none' in the Base44 preview, where the app runs
+   * in a cross-site iframe; 'strict' otherwise).
+   */
+  readonly cookies?: { secure: boolean; csrfName: string; csrfSameSite: 'strict' | 'none' };
   /** The value CSRF tokens are bound to (the session id); '' when there is none. */
   csrfUserInfo?(req: FastifyRequest): string;
   /** Adds the provider's own routes (sign-in, sign-out). */
@@ -200,7 +204,6 @@ export function githubAuth(config: GithubAuthConfig, deps: GithubAuthDeps = {}):
   }
 
   async function exchange(code: string, verifier: string): Promise<{ id: number } | null> {
-    console.error('[oauth-debug] exchange called, code length:', code.length, 'verifier length:', verifier.length, 'redirect_uri:', config.redirectUrl);
     const tokenRes = await doFetch('https://github.com/login/oauth/access_token', {
       method: 'POST',
       headers: { accept: 'application/json', 'content-type': 'application/json' },
@@ -214,20 +217,14 @@ export function githubAuth(config: GithubAuthConfig, deps: GithubAuthDeps = {}):
       redirect: 'error',
       signal: AbortSignal.timeout(10_000),
     });
-    if (!tokenRes.ok) {
-      const errBody = await tokenRes.text().catch(() => 'unreadable');
-      console.error('[oauth-debug] token endpoint returned', tokenRes.status, errBody.slice(0, 200));
-      return null;
-    }
+    if (!tokenRes.ok) return null;
     const token = (await readCapped(tokenRes)) as { access_token?: unknown };
     if (
       typeof token.access_token !== 'string' ||
       !/^[\x21-\x7e]{1,512}$/.test(token.access_token)
     ) {
-      console.error('[oauth-debug] token response missing access_token', JSON.stringify(token).slice(0, 200));
       return null;
     }
-    console.error('[oauth-debug] token exchange succeeded, access_token length:', token.access_token.length);
     const userRes = await doFetch('https://api.github.com/user', {
       headers: {
         accept: 'application/vnd.github+json',
@@ -238,14 +235,9 @@ export function githubAuth(config: GithubAuthConfig, deps: GithubAuthDeps = {}):
       redirect: 'error',
       signal: AbortSignal.timeout(10_000),
     });
-    if (!userRes.ok) {
-      const errBody = await userRes.text().catch(() => 'unreadable');
-      console.error('[oauth-debug] user API returned', userRes.status, errBody.slice(0, 200));
-      return null;
-    }
+    if (!userRes.ok) return null;
     const user = (await readCapped(userRes)) as { id?: unknown };
     if (typeof user.id !== 'number' || !Number.isSafeInteger(user.id) || user.id <= 0) {
-      console.error('[oauth-debug] user response missing valid id', JSON.stringify(user).slice(0, 200));
       return null;
     }
     return { id: user.id };
@@ -382,7 +374,12 @@ export function githubAuth(config: GithubAuthConfig, deps: GithubAuthDeps = {}):
     usesCookies: true,
     authenticate,
     sessionLive,
-    cookies: { secure, csrfName: csrfCookieName(secure) },
+    cookies: {
+      // SameSite=None requires Secure, so the preview forces it on.
+      secure: secure || isPreview,
+      csrfName: csrfCookieName(secure),
+      csrfSameSite: isPreview ? 'none' : 'strict',
+    },
     csrfUserInfo: (req) => sessionCookie(req)?.i ?? '',
     register,
   };

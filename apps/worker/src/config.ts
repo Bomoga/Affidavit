@@ -438,11 +438,20 @@ export const DEPENDENCY_SCAN_WARNING =
   'intake: dependency scan not run (OSV-Scanner is not part of real intake, so a case file holds no dependency findings and does not say so; docs/lanes/lane1/contract-requests.md CR-14)';
 
 /**
+ * A real trial with the fake Judge: the scripted Judge knows only the sample witness, so every
+ * witness the model writes rejects unrun and every Defense attempt fails (then retries or
+ * escalates). Allowed so the trial can be exercised without a Judge host, but never quietly.
+ */
+export const FAKE_JUDGE_REAL_TRIAL_WARNING =
+  'AFFIDAVIT_TRIAL_IMPL=real with AFFIDAVIT_JUDGE_IMPL=fake: the fake Judge is scripted for the sample witness only, so witnesses written by the model will NOT be run and every Defense attempt will fail and escalate; set AFFIDAVIT_JUDGE_IMPL=real to run them (docs/lanes/lane1/real-wiring.md)';
+
+/**
  * Settings that start but weaken a guarantee, to log once at startup. Names only, never values.
  */
 export function startupWarnings(config: WorkerConfig): string[] {
   const out: string[] = [];
   if (config.intakeSettings) out.push(DEPENDENCY_SCAN_WARNING);
+  if (config.trial === 'real' && config.judge === 'fake') out.push(FAKE_JUDGE_REAL_TRIAL_WARNING);
   if (config.intakeSettings?.toolRunner === 'docker') {
     out.push(
       'AFFIDAVIT_TOOLRUNNER=docker: scanners run on untrusted repository content under plain Docker (runc), without gVisor isolation; unset it or use gvisor on a Linux sandbox host (docs/lanes/lane1/real-wiring.md)',

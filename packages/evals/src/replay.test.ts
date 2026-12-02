@@ -322,3 +322,214 @@ describe('replayEvents terminal handling', () => {
     });
   });
 });
+
+/**
+ * A full trial stream in exactly the order the Orchestrator (packages/trial) emits it: the stage
+ * that ends the case writes the terminal event and the verdict, then `stage-exited` to the
+ * terminal stage, then `stage-entered` at it. Each model call is charged its full reservation and
+ * the unspent part is released against the charge's seq (contracts v1.2, CR-T1).
+ */
+type Ending = 'proven' | 'dismissed' | 'escalated';
+const TRIAL_CASE = 'case-orchestrator-001';
+const reservation = {
+  stage: 'defense',
+  attempt: 1,
+  inputTokens: 1000,
+  outputTokens: 500,
+  usd: 0.1,
+  wallMs: 0,
+};
+const refund = { ...reservation, inputTokens: 990, outputTokens: 495, usd: 0.09 };
+const netRow = { ...reservation, inputTokens: 10, outputTokens: 5, usd: 0.01 };
+const budgetState = {
+  remainingInputTokens: 900000,
+  remainingOutputTokens: 90000,
+  remainingUsd: 4.5,
+  exhausted: false,
+};
+
+function orchestratorStream(ending: Ending): Record<string, unknown>[] {
+  const out: Record<string, unknown>[] = [];
+  const push = (stage: string, type: string, payload: object, actor = 'stenographer') => {
+    out.push({
+      schemaVersion: 1,
+      caseId: TRIAL_CASE,
+      seq: out.length,
+      stage,
+      at: `2026-11-05T12:00:${String(out.length).padStart(2, '0')}.000Z`,
+      actor,
+      type,
+      payload,
+    });
+    return out.length - 1;
+  };
+  const move = (from: string, to: string) => {
+    push(from, 'stage-exited', { to });
+    push(to, 'stage-entered', { from });
+  };
+  const verdict = (outcome: string) => ({
+    verdict: {
+      schemaVersion: 1,
+      caseId: TRIAL_CASE,
+      outcome,
+      exhibits: [],
+      ballots: [],
+      summary: 'Generated from the structured verdict.',
+      promptVersions: {},
+      modelIds: {},
+      cost: [netRow],
+    },
+  });
+
+  push('intake', 'stage-entered', {});
+  move('intake', 'map');
+  move('map', 'arraign');
+  move('arraign', 'defense');
+  const seq = push(
+    'defense',
+    'cost-charged',
+    { cost: reservation, remaining: budgetState },
+    'defense',
+  );
+  push(
+    'defense',
+    'cost-released',
+    { cost: refund, remaining: budgetState, reservationSeq: seq, reason: 'reservation-unspent' },
+    'defense',
+  );
+  if (ending === 'dismissed') {
+    push('defense', 'dismissed', {
+      dismissal: { schemaVersion: 1, candidateId: 'cand-1', reason: 'unreachable', detail: 'test' },
+    });
+    push('defense', 'verdict-written', verdict('dismissed'));
+    move('defense', 'dismissed');
+  } else if (ending === 'escalated') {
+    push('defense', 'escalated', {
+      escalation: {
+        schemaVersion: 1,
+        caseId: TRIAL_CASE,
+        reason: 'no-admissible-witness-above-floor',
+        detail: 'test',
+      },
+    });
+    push('defense', 'verdict-written', verdict('escalated'));
+    move('defense', 'escalated');
+  } else {
+    move('defense', 'prosecution');
+    move('prosecution', 'remedy');
+    move('remedy', 'verify');
+    push('verify', 'verdict-written', verdict('proven-fixed'));
+    move('verify', 'verdict');
+  }
+  return out;
+}
+
+describe('replayEvents over Orchestrator-ordered streams (TRL-3)', () => {
+  it.each([
+    ['proven', 'proven-fixed'],
+    ['dismissed', 'dismissed'],
+    ['escalated', 'escalated'],
+  ] as const)('accepts the closing bookkeeping after a %s verdict', (ending, outcome) => {
+    const events = orchestratorStream(ending);
+    const r = replayEvents(events);
+    expect(r.outcome).toBe(outcome);
+    expect(r.verdict?.outcome).toBe(outcome);
+    expect(r.complete).toBe(true);
+    expect(r.eventCount).toBe(events.length);
+  });
+
+  it('rejects anything after the closing stage-entered', () => {
+    const events = orchestratorStream('proven');
+    const extra = { ...structuredClone(events[events.length - 1]), seq: events.length };
+    expect(failOf(() => replayEvents([...events, extra]))).toEqual({
+      code: 'event-after-terminal',
+      index: events.length,
+    });
+  });
+
+  it('rejects a closing stage-exited to a stage other than the verdict stage', () => {
+    const events = orchestratorStream('escalated').map((e) => structuredClone(e));
+    const exit = events[events.length - 2] as { payload: { to: string } };
+    exit.payload.to = 'prosecution';
+    expect(failOf(() => replayEvents(events.slice(0, -1)))).toEqual({
+      code: 'event-after-terminal',
+      index: events.length - 2,
+    });
+  });
+
+  it('rejects a closing stage-exited that disagrees with the verdict outcome', () => {
+    const events = orchestratorStream('dismissed').map((e) => structuredClone(e));
+    const exit = events[events.length - 2] as { payload: { to: string } };
+    const enter = events[events.length - 1] as { stage: string };
+    exit.payload.to = 'escalated';
+    enter.stage = 'escalated';
+    expect(codeOf(() => replayEvents(events))).toBe('event-after-terminal');
+  });
+
+  it('rejects a second closing stage-exited or a non-entry after the exit', () => {
+    const events = orchestratorStream('proven');
+    const exit = events[events.length - 2];
+    const doubled = reseq([
+      ...events.slice(0, -1),
+      structuredClone(exit) as Record<string, unknown>,
+    ]);
+    expect(codeOf(() => replayEvents(doubled))).toBe('event-after-terminal');
+  });
+
+  it('rejects a closing stage-entered at the wrong stage', () => {
+    const events = orchestratorStream('proven').map((e) => structuredClone(e));
+    const enter = events[events.length - 1] as { stage: string };
+    enter.stage = 'escalated';
+    expect(codeOf(() => replayEvents(events))).toBe('stage-mismatch');
+  });
+
+  it('rejects a stream that stops between the closing exit and its entry', () => {
+    const events = orchestratorStream('escalated').slice(0, -1);
+    expect(codeOf(() => replayEvents(events))).toBe('no-terminal-event');
+  });
+});
+
+describe('replayEvents nets cost-released against its reservation (TRL-4)', () => {
+  it('reports net spend, matching Verdict.cost', () => {
+    const r = replayEvents(orchestratorStream('proven'));
+    expect(r.costRows).toHaveLength(1);
+    expect(r.costRows[0]).toEqual(netRow);
+    expect(r.cost.inputTokens).toBe(10);
+    expect(r.cost.outputTokens).toBe(5);
+    expect(r.cost.usd).toBe(0.01);
+    expect(r.costRows).toEqual(r.verdict?.cost);
+  });
+
+  it('rejects a release with no matching reservation', () => {
+    const events = orchestratorStream('proven').map((e) => structuredClone(e));
+    const rel = events.find((e) => e['type'] === 'cost-released') as {
+      payload: { reservationSeq: number };
+    };
+    rel.payload.reservationSeq = 3;
+    expect(codeOf(() => replayEvents(events))).toBe('bad-release');
+  });
+
+  it('rejects a release that names a later seq', () => {
+    const events = orchestratorStream('proven').map((e) => structuredClone(e));
+    const idx = events.findIndex((e) => e['type'] === 'cost-released');
+    (events[idx] as { payload: { reservationSeq: number } }).payload.reservationSeq = idx + 5;
+    expect(failOf(() => replayEvents(events))).toEqual({ code: 'bad-release', index: idx });
+  });
+
+  it('rejects releasing the same reservation twice', () => {
+    const events = orchestratorStream('proven');
+    const idx = events.findIndex((e) => e['type'] === 'cost-released');
+    const again = structuredClone(events[idx]) as Record<string, unknown>;
+    const doubled = reseq([...events.slice(0, idx + 1), again, ...events.slice(idx + 1)]);
+    expect(failOf(() => replayEvents(doubled))).toEqual({ code: 'bad-release', index: idx + 1 });
+  });
+
+  it('rejects a release larger than the charge', () => {
+    const events = orchestratorStream('proven').map((e) => structuredClone(e));
+    const rel = events.find((e) => e['type'] === 'cost-released') as {
+      payload: { cost: { usd: number } };
+    };
+    rel.payload.cost.usd = 0.5;
+    expect(codeOf(() => replayEvents(events))).toBe('bad-release');
+  });
+});

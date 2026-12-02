@@ -1,5 +1,7 @@
 import { Link } from '@tanstack/react-router';
-import { useId, useEffect, useState } from 'react';
+import { useId, useEffect, useRef, useState } from 'react';
+import { apiUrl } from '../model/apiUrl.js';
+import { AUTH_POPUP_NAME } from './authGate.js';
 import { useSourceConfig } from './source.js';
 
 /**
@@ -15,6 +17,11 @@ export function LoginPage() {
   const uid = useId();
   const apiBaseUrl = source.mode === 'live' ? source.apiBaseUrl : undefined;
   const [signingIn, setSigningIn] = useState(false);
+  const popupRef = useRef<Window | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+
+  // Stop the popup-closed fallback poll if the page goes away first.
+  useEffect(() => () => clearInterval(timerRef.current), []);
 
   // Listen for a postMessage from the popup (sent by the Layout when it loads inside the popup
   // after the OAuth redirect). This is the primary completion signal — popup.location access is
@@ -22,7 +29,21 @@ export function LoginPage() {
   useEffect(() => {
     if (!signingIn) return;
     const handler = (event: MessageEvent) => {
-      if (event.origin === window.location.origin && event.data?.type === 'affidavit-auth-success') {
+      const data: unknown = event.data;
+      if (
+        event.origin === window.location.origin &&
+        typeof data === 'object' &&
+        data !== null &&
+        (data as { type?: unknown }).type === 'affidavit-auth-success'
+      ) {
+        // The popup closes itself after posting; close it from here too in case it could not.
+        clearInterval(timerRef.current);
+        try {
+          popupRef.current?.close();
+        } catch {
+          // Already closed or not ours to close.
+        }
+        popupRef.current = null;
         window.location.reload();
       }
     };
@@ -33,20 +54,28 @@ export function LoginPage() {
   function handleSignIn() {
     if (!apiBaseUrl) return;
     setSigningIn(true);
-    const popup = window.open(`${apiBaseUrl}/auth/github/login`, 'github-auth', 'width=600,height=700');
+    const popup = window.open(
+      apiUrl(apiBaseUrl, '/auth/github/login'),
+      AUTH_POPUP_NAME,
+      'width=600,height=700',
+    );
     if (!popup) {
       setSigningIn(false);
       return;
     }
+    popupRef.current = popup;
+    clearInterval(timerRef.current);
     // Fallback: if the user closes the popup manually, reload to check if the session
     // cookie was already set (the OAuth flow may have completed before they closed it).
     const timer = setInterval(() => {
       if (popup.closed) {
         clearInterval(timer);
+        popupRef.current = null;
         setSigningIn(false);
         window.location.reload();
       }
     }, 1000);
+    timerRef.current = timer;
   }
 
   return (

@@ -1,4 +1,5 @@
 import { ApiRoutes } from '@affidavit/contracts';
+import { apiCredentials, apiUrl } from './apiUrl.js';
 
 /** The parsed POST /cases response, as the contract's own schema produces it. */
 type CreateCaseResponse = ReturnType<typeof ApiRoutes.createCase.response.parse>;
@@ -50,11 +51,8 @@ export async function getCsrfToken(
   doFetch: FetchLike = fetch,
 ): Promise<string | null> {
   try {
-    const base = new URL(baseUrl);
-    const prefix = base.pathname.replace(/\/+$/, '');
-    const url = new URL(base.origin);
-    url.pathname = `${prefix}/auth/csrf`;
-    const res = await doFetch(url.toString(), { credentials: 'same-origin' });
+    const url = apiUrl(baseUrl, '/auth/csrf');
+    const res = await doFetch(url.toString(), { credentials: apiCredentials(baseUrl) });
     if (!res.ok) return null;
     const body = (await res.json().catch(() => null)) as { token?: unknown } | null;
     return typeof body?.token === 'string' ? body.token : null;
@@ -66,7 +64,8 @@ export async function getCsrfToken(
 /**
  * Starts a case with POST /cases. The URL is built from the configured origin only, so nothing
  * typed into the form can move the request to another host. The session cookie travels on the
- * same-origin request (the Vite dev proxy); the CSRF token is sent when github auth requires it.
+ * request (apiCredentials: 'same-origin' behind the Vite proxy, 'include' cross-origin); the CSRF
+ * token is sent when github auth requires it.
  */
 export async function createCase(
   baseUrl: string,
@@ -74,10 +73,7 @@ export async function createCase(
   doFetch: FetchLike = fetch,
   csrfToken?: string,
 ): Promise<CreateCaseResponse> {
-  const base = new URL(baseUrl);
-  const prefix = base.pathname.replace(/\/+$/, '');
-  const url = new URL(base.origin);
-  url.pathname = `${prefix}/cases`;
+  const url = apiUrl(baseUrl, '/cases');
   const headers: Record<string, string> = {
     'content-type': 'application/json',
     accept: 'application/json',
@@ -87,7 +83,7 @@ export async function createCase(
     method: 'POST',
     headers,
     body: JSON.stringify({ repoUrl: input.repoUrl, commit: input.commit }),
-    credentials: 'same-origin',
+    credentials: apiCredentials(baseUrl),
   });
   const body: unknown = await res.json().catch(() => undefined);
   if (!res.ok) {

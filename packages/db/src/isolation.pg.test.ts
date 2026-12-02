@@ -27,6 +27,7 @@ const TABLES = [
   'events',
   'review_flags',
   'cost_releases',
+  'sessions',
 ] as const;
 
 async function seed(
@@ -72,6 +73,10 @@ async function seed(
   await enqueueStage(pool, run);
   await claimStageRun(workerPool, run, 'seed-worker', 60);
   await flagForReview(pool, { ...run, visit: 2 }, 'attempts-exhausted', 'seed');
+  await withTenant(pool, tenant, (tx) =>
+    tx.execute(sql`insert into sessions (tenant_id, sid, subject, created_at, last_seen_at)
+      values (${tenant}, ${`sid-${tenant}`}, 'u-1', 1, 1)`),
+  );
   const base = {
     schemaVersion: 1,
     caseId: caseFile.id,
@@ -368,6 +373,11 @@ describePg('cross-tenant isolation (tenant A against tenant B data)', () => {
       text: `insert into cost_releases (tenant_id, case_id, reservation_seq, stage, attempt, input_tokens, output_tokens, usd, wall_ms)
         values ($1, $2, 1, 'map', 1, 0, 0, 0, 0)`,
       params: () => [B, caseB.id],
+    },
+    sessions: {
+      text: `insert into sessions (tenant_id, sid, subject, created_at, last_seen_at)
+        values ($1, 'sid-forged', 'u-1', 1, 1)`,
+      params: () => [B],
     },
   };
 

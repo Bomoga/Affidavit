@@ -37,7 +37,7 @@ describe('security headers', () => {
 });
 
 describe('CORS', () => {
-  it('allows only configured origins, without credentials in dev mode', async () => {
+  it('allows only configured origins, with credentials for them in dev mode too', async () => {
     const { app } = await makeApp(devConfig());
     const ok = await app.inject({
       method: 'OPTIONS',
@@ -50,13 +50,15 @@ describe('CORS', () => {
     });
     expect(ok.headers['access-control-allow-origin']).toBe('http://localhost:5173');
     expect(String(ok.headers['access-control-allow-headers'])).toContain('last-event-id');
-    expect(ok.headers['access-control-allow-credentials']).toBeUndefined();
+    // The web client sends credentials: 'include' to a cross-origin API in either mode.
+    expect(ok.headers['access-control-allow-credentials']).toBe('true');
     const bad = await app.inject({
       method: 'OPTIONS',
       url: '/cases',
       headers: { origin: 'https://evil.example', 'access-control-request-method': 'POST' },
     });
     expect(bad.headers['access-control-allow-origin']).toBeUndefined();
+    expect(bad.headers['access-control-allow-credentials']).toBeUndefined();
     await app.close();
   });
 

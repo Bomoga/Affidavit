@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import {
   CaseFile,
   ExhibitResult,
+  Witness,
   samples,
   type CaseId,
   type CaseStage,
@@ -21,6 +22,7 @@ import {
   FakeEventSink,
   FakeJudge,
   FakeRescan,
+  NoScriptedResultError,
   readFixtureJson,
 } from '@affidavit/testing';
 import { DEFAULT_TRACE_ROOT } from '@affidavit/sandbox';
@@ -36,6 +38,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ConfigError,
   DEPENDENCY_SCAN_WARNING,
+  FAKE_JUDGE_REAL_TRIAL_WARNING,
   describeConfig,
   loadConfig,
   startupWarnings,
@@ -126,6 +129,41 @@ async function refusal(env: Record<string, string>, h: Host): Promise<Prerequisi
   expect(e.message).toContain('nothing was started');
   return e;
 }
+describe('the fake Judge', () => {
+  it('runs the scripted sample witness and rejects any other witness unrun', async () => {
+    const judge = fakeJudge();
+    const sample = Witness.parse(samples.Witness);
+    await expect(judge.runWitness(stored, sample, ['vulnerable', 'safe'])).resolves.toEqual(
+      ExhibitResult.parse(samples.ExhibitResult),
+    );
+    // A witness the model wrote has another hash: no invented admissible result for it.
+    const unscripted = { ...sample, sha256: 'f'.repeat(64) } as Witness;
+    const err = await judge.runWitness(stored, unscripted, ['vulnerable', 'safe']).then(
+      () => null,
+      (e: unknown) => e,
+    );
+    expect(err).toBeInstanceOf(NoScriptedResultError);
+  });
+
+  it('warns at startup when the trial is real but the Judge is fake', () => {
+    const fakeJudgeEnv = {
+      ...realEnv,
+      AFFIDAVIT_INTAKE_IMPL: 'fake',
+      AFFIDAVIT_JUDGE_IMPL: 'fake',
+    };
+    expect(startupWarnings(loadConfig(fakeJudgeEnv))).toEqual([FAKE_JUDGE_REAL_TRIAL_WARNING]);
+    expect(FAKE_JUDGE_REAL_TRIAL_WARNING).toContain('will NOT be run');
+    expect(FAKE_JUDGE_REAL_TRIAL_WARNING).not.toMatch(/—/);
+    // Real Judge, or fake trial: no such warning.
+    expect(startupWarnings(loadConfig({ ...fakeJudgeEnv, AFFIDAVIT_JUDGE_IMPL: 'real' }))).toEqual(
+      [],
+    );
+    expect(startupWarnings(loadConfig({ ...fakeJudgeEnv, AFFIDAVIT_TRIAL_IMPL: 'fake' }))).toEqual(
+      [],
+    );
+  });
+});
+
 describe('real wiring config', () => {
   it('loads every real setting with conservative defaults', () => {
     const c = loadConfig(realEnv);

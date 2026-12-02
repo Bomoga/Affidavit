@@ -1,5 +1,5 @@
 import type { AddressInfo } from 'node:net';
-import { openPool } from '@affidavit/db';
+import { openPool, type AppPool } from '@affidavit/db';
 import type { FastifyInstance } from 'fastify';
 import { buildApp, type BuildAppOptions } from './app.js';
 import type { CaseBackend } from './backend.js';
@@ -37,17 +37,17 @@ export async function startServer(
   // When the store is Postgres, back sessions with a PgSessionStore so they survive API restarts
   // (the platform recycles the API container roughly every minute; the in-process
   // MemorySessionStore loses every session on each restart).
-  let sessionPool: ReturnType<typeof openPool> | undefined;
+  let sessionPool: AppPool | undefined;
   let sessions = extra.sessions;
   if (!sessions && config.store === 'postgres' && config.databaseUrl) {
     sessionPool = await openPool(config.databaseUrl, 'affidavit_app', () => undefined);
-    sessions = new PgSessionStore(await sessionPool);
+    sessions = new PgSessionStore(sessionPool);
   }
 
   const app = await buildApp({ ...extra, config, backend, ...(sessions ? { sessions } : {}) });
   app.addHook('onClose', async () => {
     await backend.close();
-    if (sessionPool) await (await sessionPool).end();
+    if (sessionPool) await sessionPool.end();
   });
   await app.listen({ host: config.host, port: config.port });
   const addr = app.server.address() as AddressInfo | null;

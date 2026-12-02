@@ -22,7 +22,8 @@ export type ReplayErrorCode =
   | 'event-after-terminal'
   | 'verdict-outcome-mismatch'
   | 'bad-first-event'
-  | 'no-terminal-event';
+  | 'no-terminal-event'
+  | 'bad-release';
 
 export class ReplayError extends Error {
   constructor(
@@ -52,7 +53,10 @@ export interface ReplayResult {
   /** Exhibits cited by the verdict when there is one, else every exhibit submitted in the stream. */
   exhibits: ExhibitId[];
   ballots: Ballot[];
-  /** Every cost-charged row, in order. */
+  /**
+   * One row per `cost-charged` event, in order, net of any `cost-released` event that names it by
+   * `reservationSeq` (contracts v1.2, CR-T1), so the rows report what was actually spent.
+   */
   costRows: StageCost[];
   /** Sum of `costRows`. */
   cost: CostTotals;
@@ -112,6 +116,14 @@ function checkClosingVerdict(
       `event ${index} writes outcome ${outcome} but the preceding event is ${prev?.type ?? 'absent'}`,
     );
   }
+}
+
+/** The stage a case moves into once `terminal` has ended it. */
+function terminalStageOf(terminal: Parsed): CaseStage | undefined {
+  if (terminal.type === 'dismissed' || terminal.type === 'escalated') return terminal.type;
+  if (terminal.type !== 'verdict-written') return undefined;
+  const outcome = terminal.payload.verdict.outcome;
+  return outcome === 'dismissed' || outcome === 'escalated' ? outcome : 'verdict';
 }
 
 function checkStages(prev: Parsed, cur: Parsed, index: number): void {
@@ -177,6 +189,11 @@ export function replayEvents(raw: readonly unknown[]): ReplayResult {
 
   let prev: Parsed | undefined;
   let expectedSeq = 0;
+  // After the terminal event the Orchestrator still records the case moving into its terminal
+  // stage: one `stage-exited` to that stage, then the matching `stage-entered`. Nothing else.
+  let phase: 'running' | 'ended' | 'exited' | 'closed' = 'running';
+  let terminal: Parsed | undefined;
+  let endStage: CaseStage | undefined;
   for (const [index, cur] of events.entries()) {
     if (cur.caseId !== first.caseId) {
       throw new ReplayError('case-mismatch', index, `event ${index} belongs to another case`);
@@ -207,27 +224,48 @@ export function replayEvents(raw: readonly unknown[]): ReplayResult {
     checkEventCase(cur, first.caseId, index);
     if (cur.type === 'verdict-written') checkClosingVerdict(prev, cur, index);
     if (prev !== undefined) {
-      const closing =
+      const closingVerdict =
         cur.type === 'verdict-written' && (prev.type === 'escalated' || prev.type === 'dismissed');
-      if (isTerminal(prev) && !closing) {
+      const closingExit =
+        phase === 'ended' &&
+        terminal !== undefined &&
+        cur.type === 'stage-exited' &&
+        cur.stage === endStage &&
+        cur.payload.to === terminalStageOf(terminal);
+      const closingEntry = phase === 'exited' && cur.type === 'stage-entered';
+      const allowed =
+        phase === 'running' ||
+        (phase === 'ended' && (closingVerdict || closingExit)) ||
+        (phase === 'exited' && closingEntry);
+      if (!allowed) {
         throw new ReplayError(
           'event-after-terminal',
           index,
           `event ${index} follows a terminal event`,
         );
       }
-      // A closing verdict is written after the case ended, so its stage is not a transition.
-      if (!closing) checkStages(prev, cur, index);
+      // A closing verdict is written after the case ended, so its stage is not a transition, and
+      // the closing exit was checked against the stage the case ended in above.
+      if (!closingVerdict && !closingExit) checkStages(prev, cur, index);
+      if (closingExit) phase = 'exited';
+      else if (closingEntry) phase = 'closed';
+    }
+    if (isTerminal(cur)) {
+      if (phase === 'running') endStage = cur.stage;
+      phase = 'ended';
+      terminal = cur;
     }
     prev = cur;
   }
 
   const last = events[events.length - 1];
-  if (last === undefined || !isTerminal(last)) {
+  if (terminal === undefined || last === undefined || phase === 'running' || phase === 'exited') {
     throw new ReplayError(
       'no-terminal-event',
       events.length - 1,
-      'stream does not end in a terminal event',
+      phase === 'exited'
+        ? 'stream stops after the closing stage-exited, before the matching stage-entered'
+        : 'stream does not end in a terminal event',
     );
   }
 
@@ -237,9 +275,44 @@ export function replayEvents(raw: readonly unknown[]): ReplayResult {
   let escalation: Escalation | undefined;
   let budgetExhausted: Escalation | undefined;
   let dismissal: Dismissal | undefined;
-  for (const e of events) {
-    if (e.type === 'cost-charged') costRows.push(e.payload.cost);
-    else if (e.type === 'ballot-cast') ballotEvents.push(e.payload.ballot);
+  // Charge seq to its row in `costRows`, and the seqs already released.
+  const chargeRow = new Map<number, number>();
+  const released = new Set<number>();
+  for (const [index, e] of events.entries()) {
+    if (e.type === 'cost-charged') {
+      chargeRow.set(e.seq, costRows.length);
+      costRows.push({ ...e.payload.cost });
+    } else if (e.type === 'cost-released') {
+      const { reservationSeq, cost: refund } = e.payload;
+      const rowIndex = chargeRow.get(reservationSeq);
+      const row = rowIndex === undefined ? undefined : costRows[rowIndex];
+      const why =
+        row === undefined
+          ? `names reservation seq ${reservationSeq}, which is no earlier cost-charged event`
+          : released.has(reservationSeq)
+            ? `releases reservation seq ${reservationSeq} a second time`
+            : row.stage !== refund.stage || row.attempt !== refund.attempt
+              ? `releases ${refund.stage} attempt ${refund.attempt} against a ${row.stage} attempt ${row.attempt} charge`
+              : refund.inputTokens > row.inputTokens ||
+                  refund.outputTokens > row.outputTokens ||
+                  refund.usd > row.usd ||
+                  refund.wallMs > row.wallMs
+                ? `gives back more than reservation seq ${reservationSeq} charged`
+                : undefined;
+      if (why !== undefined || row === undefined || rowIndex === undefined) {
+        throw new ReplayError('bad-release', index, `event ${index} ${why ?? 'is invalid'}`);
+      }
+      released.add(reservationSeq);
+      costRows[rowIndex] = {
+        ...row,
+        inputTokens: row.inputTokens - refund.inputTokens,
+        outputTokens: row.outputTokens - refund.outputTokens,
+        // Float subtraction leaves noise (0.1 - 0.09); snapping to 1e-12 removes it while still
+        // showing a sub-micro-dollar spend, so the net agrees with Verdict.cost.
+        usd: Math.round((row.usd - refund.usd) * 1e12) / 1e12,
+        wallMs: row.wallMs - refund.wallMs,
+      };
+    } else if (e.type === 'ballot-cast') ballotEvents.push(e.payload.ballot);
     else if (e.type === 'exhibit-submitted') submitted.push(e.payload.exhibitId);
     else if (e.type === 'escalated') escalation = e.payload.escalation;
     else if (e.type === 'budget-exhausted') budgetExhausted = e.payload.escalation;
@@ -273,8 +346,8 @@ export function replayEvents(raw: readonly unknown[]): ReplayResult {
       first.payload.from === undefined,
     ...extras,
   };
-  if (last.type === 'verdict-written') {
-    const verdict = last.payload.verdict;
+  if (terminal.type === 'verdict-written') {
+    const verdict = terminal.payload.verdict;
     return {
       ...base,
       outcome: verdict.outcome,
@@ -285,7 +358,7 @@ export function replayEvents(raw: readonly unknown[]): ReplayResult {
   }
   return {
     ...base,
-    outcome: last.type === 'dismissed' ? 'dismissed' : 'escalated',
+    outcome: terminal.type === 'dismissed' ? 'dismissed' : 'escalated',
     exhibits: submitted,
     ballots: ballotEvents,
   };

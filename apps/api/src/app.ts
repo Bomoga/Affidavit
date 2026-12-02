@@ -110,9 +110,7 @@ export function isAcceptableRepoUrl(raw: string): boolean {
  * the tenant on first sign-in using the owner connection. Gated on BASE44_PREVIEW_MODE so the
  * production provisioning gate (owner-provisioned tenants only) is unchanged.
  */
-function previewProvisionCheck(
-  backend: CaseBackend,
-): (tenantId: string) => Promise<boolean> {
+function previewProvisionCheck(backend: CaseBackend): (tenantId: string) => Promise<boolean> {
   const ownerUrl = process.env.AFFIDAVIT_OWNER_DATABASE_URL;
   if (process.env.BASE44_PREVIEW_MODE !== '1' || !ownerUrl) {
     return (tenantId) => backend.isProvisioned(tenantId);
@@ -185,7 +183,11 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
   await app.register(fastifyCors, {
     origin: (origin, cb) => cb(null, origin !== undefined && allowedOrigins.has(origin)),
-    credentials: auth.usesCookies,
+    // Credentials are allowed for the exact allowlisted origins in both auth modes. The web client
+    // sends credentials: 'include' whenever the API is on another origin (it cannot tell the auth
+    // mode), and a browser rejects such a response without this header. Dev auth sets no cookie,
+    // so this grants an allowed origin nothing it could not already read.
+    credentials: true,
     methods: ['GET', 'POST'],
     allowedHeaders: ['content-type', 'x-csrf-token', 'last-event-id'],
     maxAge: 600,
@@ -209,7 +211,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       signed: true,
       httpOnly: true,
       secure: auth.cookies?.secure ?? true,
-      sameSite: 'strict',
+      // 'none' only in the Base44 preview, where POSTs come from a cross-site iframe.
+      sameSite: auth.cookies?.csrfSameSite ?? 'strict',
       path: '/',
     },
     // Header only: a token in the query string would end up in logs and histories.

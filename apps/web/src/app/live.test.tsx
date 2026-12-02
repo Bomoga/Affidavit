@@ -47,11 +47,25 @@ describe('live case page', () => {
 
   it('shows Reconnecting after a drop, resumes from the last seq, and loses nothing', async () => {
     const transport = createFakeTransport({ events: GATE, scripts: [{ dropAfter: 7 }] });
-    const { container } = renderApp('/cases/case-nodegoat-sqli-001', live(transport));
+    // The backoff runs on a real timer while jsdom renders the page. On a loaded machine the
+    // render can outlast the backoff, so the reconnect would finish before the Reconnecting
+    // state is checked. Hold the reconnect until the assertions on that state are done.
+    let release = () => {};
+    const released = new Promise<void>((resolve) => (release = resolve));
+    const held: typeof transport = {
+      opens: transport.opens,
+      async open(caseId, afterSeq, signal) {
+        if (transport.opens.length > 0) await released;
+        return transport.open(caseId, afterSeq, signal);
+      },
+    };
+    const { container } = renderApp('/cases/case-nodegoat-sqli-001', live(held));
     await waitFor(() => expect(status().textContent).toContain('Reconnecting'), SLOW);
     expect(docketCount()).toBe('7');
+    expect(transport.opens).toEqual([undefined]);
     openAll();
     expect(checkAccessibility(container, APP_CSS)).toEqual([]);
+    release();
     await waitFor(() => expect(status().textContent).toContain('Complete'), SLOW);
     expect(docketCount()).toBe(String(GATE.length));
     expect(transport.opens).toEqual([undefined, 6]);

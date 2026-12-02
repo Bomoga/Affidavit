@@ -8,8 +8,13 @@ export type ConnectionStatus =
   | 'live'
   | 'reconnecting'
   | 'disconnected'
-  /** The server refused the stream (404 or another non-retryable 4xx). Retrying cannot help. */
+  /** The server refused the stream (404, 403 or another non-retryable 4xx). Retrying cannot help. */
   | 'not-found'
+  /**
+   * The session is missing or ended: the stream was refused with 401, or the server ended it with
+   * `event: session-ended`. Signing in again is the only way forward.
+   */
+  | 'unauthenticated'
   /** The verdict and the end of the trial have been applied; nothing more is expected. */
   | 'complete';
 
@@ -18,6 +23,17 @@ export class NonRetryableStreamError extends Error {
   constructor(readonly status: number) {
     super(`Event stream refused with status ${status}`);
     this.name = 'NonRetryableStreamError';
+  }
+}
+
+/**
+ * The server ended the stream because the session is gone (`event: session-ended`, sent by the
+ * API on logout or session expiry). Not a dropped connection: reconnecting would only get a 401.
+ */
+export class SessionEndedError extends Error {
+  constructor() {
+    super('Event stream ended: session ended');
+    this.name = 'SessionEndedError';
   }
 }
 
@@ -224,6 +240,11 @@ export function createTrialStream(options: TrialStreamOptions): TrialStream {
         if (signal.aborted) return;
         if (error instanceof RecordTooLong)
           return void set({ status: 'disconnected', tooLong: true });
+        if (
+          error instanceof SessionEndedError ||
+          (error instanceof NonRetryableStreamError && error.status === 401)
+        )
+          return void set({ status: 'unauthenticated' });
         if (error instanceof NonRetryableStreamError) return void set({ status: 'not-found' });
         // A dropped connection and a gap are recovered the same way: reconnect from lastSeq.
         failures += 1;

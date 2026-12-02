@@ -111,10 +111,14 @@ function LiveCasePage({
   useDocumentTitle(
     snapshot.status === 'not-found'
       ? 'Case file not found - Affidavit'
-      : `${view.headline} - Affidavit`,
+      : snapshot.status === 'unauthenticated'
+        ? 'Sign in - Affidavit'
+        : `${view.headline} - Affidavit`,
   );
   // The server said no such case (or no access to it); say so plainly and do not retry.
   if (snapshot.status === 'not-found') return <NotFoundPage />;
+  // The session is missing or ended (401, or session-ended mid-stream): ask the user to sign in.
+  if (snapshot.status === 'unauthenticated') return <LoginPage />;
   return (
     <>
       <CaseCrumbs caseId={caseId} />

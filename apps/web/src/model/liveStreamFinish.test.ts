@@ -14,7 +14,10 @@ import { createSseTransport, sseMessages } from './sseTransport.js';
 const GATE = TrialEvent.array().parse(readFixtureJson('trials/nodegoat-sqli-001.events.json'));
 const CASE_ID = GATE[0]?.caseId ?? '';
 const done = (s: StreamSnapshot) =>
-  s.status === 'complete' || s.status === 'disconnected' || s.status === 'not-found';
+  s.status === 'complete' ||
+  s.status === 'disconnected' ||
+  s.status === 'not-found' ||
+  s.status === 'unauthenticated';
 
 function settle(stream: TrialStream, pred = done): Promise<StreamSnapshot> {
   return new Promise((resolve) => {
@@ -151,7 +154,18 @@ describe('refused streams', () => {
     return { transport, calls: () => calls };
   };
 
-  it.each([400, 401, 403, 404, 410])('does not retry a %i', async (status) => {
+  it('does not retry a 401 and reports unauthenticated, not not-found', async () => {
+    const r = responding(401);
+    const s = stream(r.transport);
+    s.start();
+    const final = await settle(s);
+    expect(final.status).toBe('unauthenticated');
+    expect(r.calls()).toBe(1);
+    s.retry();
+    expect(s.getSnapshot().status).toBe('unauthenticated');
+  });
+
+  it.each([400, 403, 404, 410])('does not retry a %i', async (status) => {
     const r = responding(status);
     const s = stream(r.transport);
     s.start();
