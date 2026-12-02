@@ -1,3 +1,4 @@
+import { join, resolve } from 'node:path';
 import type { PruneReport } from '@affidavit/sandbox';
 import { describe, expect, it } from 'vitest';
 import { pruneImagesMain, type PruneImagesDeps } from './prune-images.js';
@@ -33,7 +34,8 @@ describe('images:prune', () => {
   it('uses <work root>/leases with --work-root, and passes --dry-run through', async () => {
     const { d, lines, calls } = deps([]);
     expect(await pruneImagesMain(['--work-root', '/srv/judge', '--dry-run'], d)).toBe(0);
-    expect(lines[0]).toBe('[dir /srv/judge/leases]');
+    // Resolved like the CLI does, so the expectation holds on Windows (C:\srv\judge\leases) too.
+    expect(lines[0]).toBe(`[dir ${join(resolve('/srv/judge'), 'leases')}]`);
     expect(calls).toEqual([{ dryRun: true }]);
     expect(lines).toContain('would remove: 2 image(s)');
   });
