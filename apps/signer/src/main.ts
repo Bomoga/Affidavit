@@ -1,4 +1,7 @@
+import { realpathSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { CosignSigner } from './cosign.js';
 import { startSignerServer } from './server.js';
 
@@ -66,7 +69,24 @@ async function main(): Promise<void> {
   process.on('SIGINT', stop);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+/**
+ * True when the module at `metaUrl` is the script node was started with (`argv1`). Compares real
+ * filesystem paths, so URL-encoded characters (spaces), Windows drive letters and backslashes, and
+ * symlinked launch paths all match. Falls back to resolved paths when a path cannot be realpath'd.
+ */
+export function isEntryPoint(metaUrl: string, argv1: string | undefined): boolean {
+  if (argv1 === undefined) return false;
+  const real = (p: string): string => {
+    try {
+      return realpathSync(p);
+    } catch {
+      return p;
+    }
+  };
+  return real(fileURLToPath(metaUrl)) === real(resolve(argv1));
+}
+
+if (isEntryPoint(import.meta.url, process.argv[1])) {
   main().catch((err: unknown) => {
     console.error((err as Error).message);
     process.exit(1);
