@@ -146,15 +146,44 @@ function firstPath(args: string): string | null {
 }
 
 /**
+ * The arguments with every quoted string (gVisor renders buffers with Go's %q, which escapes `"`
+ * and `\` but not commas, spaces or braces) blanked out, so jailed data cannot pose as a socket
+ * address. Null when a quoted string never closes: the line cannot be read safely.
+ */
+function outsideQuotes(args: string): string | null {
+  let out = '';
+  let inQuote = false;
+  for (let i = 0; i < args.length; i++) {
+    const c = args[i];
+    if (inQuote) {
+      if (c === '\\') i += 1;
+      else if (c === '"') inQuote = false;
+    } else if (c === '"') {
+      inQuote = true;
+      out += '""';
+    } else {
+      out += c;
+    }
+  }
+  return inQuote ? null : out;
+}
+
+/**
  * The destination of a send when it is outside the jail: an IPv4 or IPv6 socket address that is
  * neither loopback nor inside the case network. IPv4-mapped IPv6 addresses are judged as the IPv4
  * address they carry. Null for a local destination or one gVisor did not render as an address.
+ * The address is the last `{Family: ...}` block outside any quoted string (the destination comes
+ * after the data buffer in sendto); `malformed` when a quoted string never closes.
  */
 function remoteDestination(
   args: string,
   localNetworks: readonly string[],
-): { family: 'ipv4' | 'ipv6'; address: string; port: number | null } | null {
-  const m = /Family: (AF_INET6?), Addr: ([^,}]+)(?:, Port: (\d+))?/.exec(args);
+): { family: 'ipv4' | 'ipv6'; address: string; port: number | null } | null | 'malformed' {
+  const bare = outsideQuotes(args);
+  if (bare === null) return 'malformed';
+  const blocks = [...bare.matchAll(/\{Family: [^{}]*\}/g)];
+  const block = blocks[blocks.length - 1]?.[0] ?? '';
+  const m = /^\{Family: (AF_INET6?), Addr: ([^,}]+)(?:, Port: (\d+))?/.exec(block);
   if (!m) return null;
   const family = m[1] === 'AF_INET6' ? 'ipv6' : 'ipv4';
   const address = (m[2] ?? '').trim();
@@ -258,7 +287,9 @@ export function parseTrace(text: string, opts: TraceOptions): TraceObservations 
 
     if (SENDS.has(name)) {
       const dest = remoteDestination(args, opts.localNetworks ?? []);
-      if (dest !== null) {
+      if (dest === 'malformed') {
+        out.tampered = true;
+      } else if (dest !== null) {
         out.egressAttempts += 1;
         // Counted either way; listed only with an address that is really an IP address.
         if (out.egress.length < MAX_EGRESS_EVENTS && isIpAddress(dest.address)) {
