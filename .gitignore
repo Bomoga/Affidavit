@@ -9,3 +9,6 @@ coverage
 *.tsbuildinfo
 .claude/worktrees/
 .playwright-mcp/
+
+# pnpm content store (never commit; it was accidentally added in 66b20c50)
+.pnpm-store/
