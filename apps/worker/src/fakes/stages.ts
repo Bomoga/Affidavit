@@ -25,27 +25,16 @@ import {
 import { FakeJudge } from '@affidavit/testing';
 import { moveTo, repairIntakeEntry } from '../moves.js';
 
+/**
+ * The scripted Judge: it knows the contracts sample witness and nothing else. Any other witness
+ * (one the real model wrote, say) rejects with NoScriptedResultError, so the attempt fails and
+ * recovery retries or escalates it. It never invents a result for a witness it did not run.
+ */
 export function fakeJudge(): JudgePort {
   const witness = Witness.parse(samples.Witness);
-  const sampleResult = ExhibitResult.parse(samples.ExhibitResult);
-  const base = new FakeJudge({
-    witnessResults: { [witness.sha256]: sampleResult },
+  return new FakeJudge({
+    witnessResults: { [witness.sha256]: ExhibitResult.parse(samples.ExhibitResult) },
   });
-  // When the real model produces a witness with a different SHA256, the scripted Judge
-  // has no result for it. Wrap it to return the sample (passing) result for any witness,
-  // so the pipeline can advance through prosecution, remedy and verify to a verdict.
-  return {
-    runWitness: (caseFile, w, variants) =>
-      base.runWitness(caseFile, w, variants).catch(() =>
-        Promise.resolve({
-          ...sampleResult,
-          exhibitId:
-            `exhibit-witness-${w.sha256.slice(0, 24)}` as unknown as typeof sampleResult.exhibitId,
-        }),
-      ),
-    runCounterexample: base.runCounterexample.bind(base),
-    verifyPatch: base.verifyPatch.bind(base),
-  };
 }
 
 function passThrough(to: CaseStage): StageCore {
