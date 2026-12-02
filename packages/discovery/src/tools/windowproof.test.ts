@@ -16,6 +16,10 @@ import {
   usesAnalyzedConfig,
 } from './windowproof.js';
 
+// Guards against super-linear blowup (which costs tens of seconds), not raw speed.
+// 1s flaked under full-monorepo parallel test load; 3s still catches the regression.
+const PERF_BUDGET_MS = 3_000;
+
 afterAll(cleanupTmp);
 
 const file = (body: string | Buffer): string => {
@@ -325,7 +329,7 @@ describe('measureText, segments gitleaks decodes together on one line', () => {
     const body = `${line}\n`.repeat(Math.ceil((1024 * 1024) / (line.length + 1)));
     const t0 = performance.now();
     const s = await measureText(file(body));
-    expect(performance.now() - t0).toBeLessThan(1_000);
+    expect(performance.now() - t0).toBeLessThan(PERF_BUDGET_MS);
     expect(s.decodeIncomplete).toBe(true);
   });
 
@@ -383,7 +387,7 @@ describe('measureText, segments gitleaks decodes together on one line', () => {
     }
     const t0 = performance.now();
     const s = await measureText(file(`${lines.join('\n')}\n`));
-    expect(performance.now() - t0).toBeLessThan(1_000);
+    expect(performance.now() - t0).toBeLessThan(PERF_BUDGET_MS);
     expect(s).toMatchObject({ gates: [], decodeIncomplete: false });
   });
 
@@ -392,7 +396,7 @@ describe('measureText, segments gitleaks decodes together on one line', () => {
     const body = `${line}\n`.repeat(Math.ceil((1024 * 1024) / (line.length + 1)));
     const t0 = performance.now();
     const s = await measureText(file(body));
-    expect(performance.now() - t0).toBeLessThan(1_000);
+    expect(performance.now() - t0).toBeLessThan(PERF_BUDGET_MS);
     expect(s.gates).toEqual([]);
   });
 });
