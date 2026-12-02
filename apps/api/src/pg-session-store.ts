@@ -1,13 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import { TenantId } from '@affidavit/contracts';
-import { sql } from 'drizzle-orm';
 import type { AppPool } from '@affidavit/db';
 import {
   SESSION_ABSOLUTE_TTL_MS,
   SESSION_IDLE_TTL_MS,
   SESSIONS_PER_SUBJECT,
   SESSIONS_PER_TENANT,
-  SessionCapacityError,
   type SessionRecord,
   type SessionStore,
 } from './session-store.js';

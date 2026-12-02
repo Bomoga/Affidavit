@@ -45,10 +45,15 @@ describe('run a pipeline', () => {
     expect(checkAccessibility(container, APP_CSS)).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Run pipeline' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/cases/case-api-abc123'));
-    expect(create).toHaveBeenCalledWith(BASE, {
-      repoUrl: 'https://github.com/OWASP/NodeGoat',
-      commit: 'c5cb68a7084e4ae7dcc60e6a98768720a81841e8',
-    });
+    expect(create).toHaveBeenCalledWith(
+      BASE,
+      {
+        repoUrl: 'https://github.com/OWASP/NodeGoat',
+        commit: 'c5cb68a7084e4ae7dcc60e6a98768720a81841e8',
+      },
+      expect.any(Function),
+      undefined,
+    );
   });
 
   it("shows the API's refusal and stays on the list", async () => {

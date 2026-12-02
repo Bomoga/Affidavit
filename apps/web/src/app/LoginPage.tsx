@@ -22,7 +22,13 @@ export function LoginPage() {
   useEffect(() => {
     if (!signingIn) return;
     const handler = (event: MessageEvent) => {
-      if (event.origin === window.location.origin && event.data?.type === 'affidavit-auth-success') {
+      const data: unknown = event.data;
+      if (
+        event.origin === window.location.origin &&
+        typeof data === 'object' &&
+        data !== null &&
+        (data as { type?: unknown }).type === 'affidavit-auth-success'
+      ) {
         window.location.reload();
       }
     };
@@ -33,7 +39,11 @@ export function LoginPage() {
   function handleSignIn() {
     if (!apiBaseUrl) return;
     setSigningIn(true);
-    const popup = window.open(`${apiBaseUrl}/auth/github/login`, 'github-auth', 'width=600,height=700');
+    const popup = window.open(
+      `${apiBaseUrl}/auth/github/login`,
+      'github-auth',
+      'width=600,height=700',
+    );
     if (!popup) {
       setSigningIn(false);
       return;

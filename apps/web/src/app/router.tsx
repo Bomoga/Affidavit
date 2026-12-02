@@ -58,9 +58,10 @@ function Layout() {
   // pick up the session cookie. popup.location access is blocked in sandboxed iframes, so
   // the LoginPage listens for this postMessage instead of polling the popup's URL.
   useEffect(() => {
-    if (window.opener && !window.opener.closed) {
+    const opener = window.opener as Window | null;
+    if (opener && !opener.closed) {
       try {
-        window.opener.postMessage({ type: 'affidavit-auth-success' }, window.location.origin);
+        opener.postMessage({ type: 'affidavit-auth-success' }, window.location.origin);
       } catch {
         // Opener might be restricted; the popup-closed fallback in LoginPage handles it.
       }
@@ -71,7 +72,7 @@ function Layout() {
   // sign-in loop. Redirect to the case list instead.
   useEffect(() => {
     if (gate === 'ok' && pathname === '/login') {
-      navigate({ to: '/' });
+      void navigate({ to: '/' });
     }
   }, [gate, pathname, navigate]);
 
@@ -79,7 +80,9 @@ function Layout() {
     if (!apiBaseUrl) return;
     try {
       const csrfRes = await fetch(`${apiBaseUrl}/auth/csrf`, { credentials: 'same-origin' });
-      const { token } = await csrfRes.json();
+      const body = (await csrfRes.json()) as { token?: unknown };
+      if (typeof body.token !== 'string') throw new Error('csrf token missing');
+      const token = body.token;
       await fetch(`${apiBaseUrl}/auth/logout`, {
         method: 'POST',
         credentials: 'same-origin',
@@ -103,7 +106,7 @@ function Layout() {
           <nav aria-label="Primary">
             <Link to="/">Case files</Link>
             {gate === 'ok' ? (
-              <button type="button" onClick={handleSignOut} className="nav-button">
+              <button type="button" onClick={() => void handleSignOut()} className="nav-button">
                 Sign out
               </button>
             ) : (
