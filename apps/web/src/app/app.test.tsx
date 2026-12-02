@@ -191,7 +191,13 @@ describe('courtroom route', () => {
 
 describe('copy', () => {
   it('has no em or en dashes in any rendered page', async () => {
-    for (const path of ['/', '/cases/nodegoat-sqli-001', '/cases/escalated-001', '/cases/nope', '/courtroom']) {
+    for (const path of [
+      '/',
+      '/cases/nodegoat-sqli-001',
+      '/cases/escalated-001',
+      '/cases/nope',
+      '/courtroom',
+    ]) {
       const { container, unmount } = renderApp(path);
       await settled();
       for (const b of screen.queryAllByRole('button')) fireEvent.click(b);
