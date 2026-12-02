@@ -1,4 +1,4 @@
-import { CaseStage, TrialEvent, type VerifyResult } from '@affidavit/contracts';
+import { TrialEvent, type VerifyResult } from '@affidavit/contracts';
 import { readFixtureJson } from '@affidavit/testing';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -6,7 +6,6 @@ import { checkAccessibility } from '../a11y/check.js';
 import { buildCaseView } from '../model/caseView.js';
 import { withVerify, withoutVerify } from '../testing/verify.js';
 import { CaseFile } from './CaseFile.js';
-import { COURTROOM_STATE, SEATS } from './Courtroom.js';
 import { APP_CSS } from './styles.js';
 import { renderApp, settled } from './testUtils.js';
 
@@ -102,7 +101,7 @@ describe('awaiting Judge verification (no verify-result recorded)', () => {
     const patch = screen.getByRole('button', { name: /exhibit-patch-001/ });
     expect(patch.textContent).toContain('admitted');
     cleanup();
-    renderApp('/');
+    renderApp('/cases');
     const list = await screen.findByRole('table', { name: 'Case files' });
     expect(within(list).queryAllByText(PENDING_NOTE)).toHaveLength(0);
   });
@@ -128,28 +127,7 @@ describe('differential proof line', () => {
   });
 });
 
-describe('courtroom stage indicator', () => {
-  it('maps every case stage to a seat that has a plain-text nameplate', () => {
-    const seats = new Set(SEATS.map((s) => s.seat));
-    for (const stage of CaseStage.options) {
-      const state = COURTROOM_STATE[stage];
-      expect(seats.has(state.seat)).toBe(true);
-      expect(state.text.length).toBeGreaterThan(0);
-    }
-  });
-
-  it('gives the floor to the bench on the gate case and to the human reviewer when escalated', () => {
-    render(<CaseFile view={buildCaseView(GATE)} />);
-    const seats = screen.getByRole('list', { name: 'Seats in the courtroom' });
-    const current = seats.querySelector('[aria-current="step"]');
-    expect(current?.textContent).toContain('Bench');
-    expect(seats.querySelectorAll('[aria-current]')).toHaveLength(1);
-    cleanup();
-    render(<CaseFile view={buildCaseView(ESCALATED)} />);
-    const again = screen.getByRole('list', { name: 'Seats in the courtroom' });
-    expect(again.querySelector('[aria-current="step"]')?.textContent).toContain('Human reviewer');
-  });
-
+describe('case file accessibility', () => {
   it('shows no images and passes the in-repo accessibility check', () => {
     for (const events of [GATE, ESCALATED]) {
       const { container: c } = render(

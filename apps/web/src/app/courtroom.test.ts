@@ -8,7 +8,7 @@ const page = readFileSync(
   'utf8',
 );
 
-describe('courtroom prototype (L3-13)', () => {
+describe('courtroom', () => {
   it('has one scene per CaseStage', () => {
     const scenes = [...page.matchAll(/\bid:\s*'([\w-]+)',\s*t:\s*'/g)].map((m) => m[1]);
     expect(scenes.sort()).toEqual([...CaseStage.options].sort());

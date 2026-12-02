@@ -167,23 +167,7 @@ h3 { font-size: 1rem; margin: 0; }
 .proof dt { color: var(--color-muted); font-family: var(--font-mono); }
 .proof dd { margin: 0; color: var(--color-text); }
 .docket-section { margin-top: var(--space-8); }
-.courtroom-now { margin: 0 0 var(--space-5); }
-.seats { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-4); }
-.seat {
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  letter-spacing: 0.04em;
-  padding: var(--space-2) var(--space-5);
-  background: var(--color-surface);
-  color: var(--color-muted);
-  border: 1px dashed var(--color-border);
-  transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
-}
-.seat--active { color: var(--color-text); border: 1px solid var(--color-text); font-weight: 700; animation: seat-in var(--dur-base) var(--ease-spring); }
-@keyframes seat-in {
-  from { opacity: 0.4; transform: translateY(0.25rem); }
-  to { opacity: 1; transform: none; }
-}
+
 .stamp--verified { border-color: var(--color-accent); color: var(--color-accent); }
 .stamp--warn { border-color: var(--color-warn); color: var(--color-warn); }
 @keyframes stamp-in {
@@ -345,11 +329,7 @@ thead th { font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase
   from { opacity: 0; transform: translateY(0.5rem); }
   to { opacity: 1; transform: none; }
 }
-.courtroom-pane .courtroom { margin: 0 0 var(--space-5); }
-.courtroom-pane .courtroom h2 { font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; margin: 0 0 var(--space-3); }
-.courtroom-pane .courtroom-now { margin: 0 0 var(--space-4); font-size: 0.875rem; }
-.courtroom-pane .seats { flex-direction: column; flex-wrap: nowrap; gap: var(--space-2); }
-.courtroom-pane .seat { font-size: 0.75rem; padding: var(--space-2) var(--space-4); }
+
 .case-pane { grid-area: content; padding: var(--space-6) var(--space-7) var(--space-9); min-width: 0; animation: case-in var(--dur-slow) var(--ease-out) backwards; }
 .case-pane .term { margin-inline: 0; }
 @keyframes case-in {

@@ -18,7 +18,12 @@ function openEverything() {
 }
 
 describe('accessibility check on the real views', () => {
-  for (const path of ['/', '/cases/nodegoat-sqli-001', '/cases/escalated-001', '/cases/nope']) {
+  for (const path of [
+    '/cases',
+    '/cases/nodegoat-sqli-001',
+    '/cases/escalated-001',
+    '/cases/nope',
+  ]) {
     it(`passes on ${path}, with every disclosure open`, async () => {
       const { container } = renderApp(path);
       await settled();

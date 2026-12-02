@@ -29,7 +29,7 @@ describe('fixture loading', () => {
 
 describe('case list route', () => {
   it('lists every fixture with a link to its case file', async () => {
-    renderApp('/');
+    renderApp('/cases');
     expect(await screen.findByRole('heading', { level: 1, name: 'Case files' })).toBeTruthy();
     const list = await screen.findByRole('table', { name: 'Case files' });
     const links = within(list).getAllByRole('link');
@@ -41,7 +41,7 @@ describe('case list route', () => {
   });
 
   it('navigates to a case, then moves focus to the content', async () => {
-    renderApp('/');
+    renderApp('/cases');
     const link = await screen.findByRole('link', { name: 'nodegoat-sqli-001' });
     link.focus();
     expect(document.activeElement).toBe(link);
@@ -156,7 +156,7 @@ describe('document title', () => {
     await screen.findByRole('heading', { level: 1, name: 'Case file not found' });
     expect(document.title).toBe('Case file not found - Affidavit');
     cleanup();
-    renderApp('/');
+    renderApp('/cases');
     await screen.findByRole('heading', { level: 1, name: 'Case files' });
     expect(document.title).toBe('Case files - Affidavit');
   });
@@ -169,22 +169,20 @@ describe('unknown case', () => {
       await screen.findByRole('heading', { level: 1, name: 'Case file not found' }),
     ).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Back to all case files' }).getAttribute('href')).toBe(
-      '/',
+      '/cases',
     );
   });
 });
 
-describe('courtroom route', () => {
-  it('frames the 3D prototype in the app with a way back to the case list', async () => {
-    renderApp('/courtroom');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Courtroom prototype' }),
-    ).toBeTruthy();
-    const frame = screen.getByTitle('Affidavit courtroom prototype');
+describe('courtroom home page', () => {
+  it('frames the 3D courtroom as the home page with a link to case files', async () => {
+    renderApp('/');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Courtroom' })).toBeTruthy();
+    const frame = screen.getByTitle('Affidavit courtroom');
     expect(frame.tagName).toBe('IFRAME');
     expect(frame.getAttribute('src')).toBe('/courtroom.html');
-    expect(screen.getByRole('link', { name: 'Back to all case files' }).getAttribute('href')).toBe(
-      '/',
+    expect(screen.getByRole('link', { name: 'All case files' }).getAttribute('href')).toBe(
+      '/cases',
     );
   });
 });
@@ -193,10 +191,10 @@ describe('copy', () => {
   it('has no em or en dashes in any rendered page', async () => {
     for (const path of [
       '/',
+      '/cases',
       '/cases/nodegoat-sqli-001',
       '/cases/escalated-001',
       '/cases/nope',
-      '/courtroom',
     ]) {
       const { container, unmount } = renderApp(path);
       await settled();
