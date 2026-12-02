@@ -174,9 +174,24 @@ describe('unknown case', () => {
   });
 });
 
+describe('courtroom route', () => {
+  it('frames the 3D prototype in the app with a way back to the case list', async () => {
+    renderApp('/courtroom');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Courtroom prototype' }),
+    ).toBeTruthy();
+    const frame = screen.getByTitle('Affidavit courtroom prototype');
+    expect(frame.tagName).toBe('IFRAME');
+    expect(frame.getAttribute('src')).toBe('/courtroom.html');
+    expect(screen.getByRole('link', { name: 'Back to all case files' }).getAttribute('href')).toBe(
+      '/',
+    );
+  });
+});
+
 describe('copy', () => {
   it('has no em or en dashes in any rendered page', async () => {
-    for (const path of ['/', '/cases/nodegoat-sqli-001', '/cases/escalated-001', '/cases/nope']) {
+    for (const path of ['/', '/cases/nodegoat-sqli-001', '/cases/escalated-001', '/cases/nope', '/courtroom']) {
       const { container, unmount } = renderApp(path);
       await settled();
       for (const b of screen.queryAllByRole('button')) fireEvent.click(b);

@@ -12,6 +12,7 @@ import {
 } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { CaseListPage, CasePage, LoginPage, NotFoundPage } from './pages.js';
+import { CourtroomPage } from './CourtroomPage.js';
 import { SourceProvider, useSourceConfig, type SourceConfig } from './source.js';
 import { apiCredentials, apiUrl } from '../model/apiUrl.js';
 import { AUTH_POPUP_NAME, useAuthGate } from './authGate.js';
@@ -165,7 +166,12 @@ const loginRoute = createRoute({
   path: '/login',
   component: LoginPage,
 });
-const routeTree = rootRoute.addChildren([indexRoute, caseRoute, loginRoute]);
+const courtroomRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/courtroom',
+  component: CourtroomPage,
+});
+const routeTree = rootRoute.addChildren([indexRoute, caseRoute, loginRoute, courtroomRoute]);
 
 export function createAppRouter(history?: RouterHistory) {
   return createRouter({ routeTree, ...(history ? { history } : {}) });

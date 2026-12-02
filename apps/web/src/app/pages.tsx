@@ -56,6 +56,9 @@ export function CaseListPage() {
       <>
         <h1 id="page-heading">Case files</h1>
         <RunPipeline {...(source.apiBaseUrl ? { apiBaseUrl: source.apiBaseUrl } : {})} />
+        <p>
+          <Link to="/courtroom">View the 3D courtroom prototype</Link>
+        </p>
       </>
     );
   return (
@@ -64,6 +67,9 @@ export function CaseListPage() {
       <p className="muted">
         Each case file records what the Court found, what the Judge admitted, and whether a fix was
         confirmed. Open one for a plain-language summary first.
+      </p>
+      <p>
+        <Link to="/courtroom">View the 3D courtroom prototype</Link>
       </p>
       {q.isPending ? (
         <p role="status">Loading case files.</p>
