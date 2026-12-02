@@ -35,6 +35,7 @@ describePg('migrations on a fresh Postgres', () => {
       'exhibits',
       'repos',
       'review_flags',
+      'sessions',
       'stage_jobs',
       'stage_runs',
       'stages',
@@ -117,6 +118,7 @@ describePg('migrations on a fresh Postgres', () => {
       { proname: 'claim_stage_run', owner: OWNER_ROLE },
       { proname: 'enqueue_stage', owner: OWNER_ROLE },
       { proname: 'list_open_cases', owner: OWNER_ROLE },
+      { proname: 'purge_revoked_sessions', owner: OWNER_ROLE },
       { proname: 'record_stage_entry', owner: OWNER_ROLE },
       { proname: 'stage_attempt_handled', owner: OWNER_ROLE },
       { proname: 'stage_run_complete', owner: OWNER_ROLE },
@@ -124,19 +126,34 @@ describePg('migrations on a fresh Postgres', () => {
       { proname: 'stage_run_heartbeat', owner: OWNER_ROLE },
       { proname: 'stage_run_job_alive', owner: OWNER_ROLE },
     ]);
-    const pol = await db().admin.query<{ tablename: string; roles: string[] }>(
-      `select tablename, roles::text[] as roles from pg_policies
-       where schemaname = 'public' and policyname in ('owner_access', 'owner_read') order by tablename`,
+    const pol = await db().admin.query<{
+      tablename: string;
+      policyname: string;
+      roles: string[];
+      qual: string;
+      with_check: string | null;
+    }>(
+      `select tablename, policyname, roles::text[] as roles, qual, with_check from pg_policies
+       where schemaname = 'public' and policyname in ('owner_access', 'owner_read', 'owner_purge')
+       order by tablename`,
     );
     expect(pol.rows.map((p) => p.tablename)).toEqual([
       'cases',
       'review_flags',
+      'sessions',
       'stage_jobs',
       'stage_runs',
       'stages',
       'tenants',
     ]);
     for (const p of pol.rows) expect(p.roles).toEqual([OWNER_ROLE]);
+    // The owner's sessions policy is narrow: only revoked rows of the transaction's tenant (what
+    // purge_revoked_sessions deletes), and no insert or update.
+    const sessionsPolicy = pol.rows.find((p) => p.tablename === 'sessions')!;
+    expect(sessionsPolicy.policyname).toBe('owner_purge');
+    expect(sessionsPolicy.qual).toMatch(/app_tenant_id\(\)/);
+    expect(sessionsPolicy.qual).toMatch(/revoked_at IS NOT NULL/);
+    expect(sessionsPolicy.with_check).toBe('false');
     // The owner really is subject to FORCE RLS: without its policy it would see nothing, and it
     // sees no events (no owner policy there) even though rows exist.
     const asOwner = new pg.Pool({ connectionString: db().ownerUrl, max: 1 });
@@ -169,6 +186,7 @@ describePg('migrations on a fresh Postgres', () => {
       claim_stage_run: [o, WORKER_ROLE].sort(),
       enqueue_stage: [o, APP_ROLE].sort(),
       list_open_cases: [o, WORKER_ROLE].sort(),
+      purge_revoked_sessions: [o, APP_ROLE].sort(),
       record_stage_entry: [o],
       stage_attempt_handled: [o, WORKER_ROLE].sort(),
       stage_job_key: [o],

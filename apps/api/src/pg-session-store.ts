@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { TenantId } from '@affidavit/contracts';
 import type { AppPool } from '@affidavit/db';
+import type { PoolClient } from 'pg';
 import {
   SESSION_ABSOLUTE_TTL_MS,
   SESSION_IDLE_TTL_MS,
@@ -20,14 +21,19 @@ import {
  * Capacity is per subject (5) and per tenant (100), enforced within the tenant's own RLS scope.
  * The global ceiling (10,000) is not enforced here: the app role sees only one tenant at a time,
  * so a cross-tenant count is impossible under RLS. Expired sessions are removed lazily on use and
- * peek (the MemorySessionStore's timer sweep is a no-op here).
+ * peek, and the tenant's expired sessions on every sign-in (the MemorySessionStore's timer sweep
+ * is a no-op here).
+ *
+ * The app role has no DELETE on sessions (packages/db migration 0014): ending a session sets
+ * revoked_at, which is final, and purge_revoked_sessions() then deletes only revoked rows of the
+ * tenant in the transaction.
  */
 export class PgSessionStore implements SessionStore {
   constructor(private readonly pool: AppPool) {}
 
   private async withTenantTx<T>(
     tenantId: string,
-    fn: (client: import('pg').PoolClient) => Promise<T>,
+    fn: (client: PoolClient) => Promise<T>,
   ): Promise<T> {
     const tenant = TenantId.parse(tenantId);
     const client = await this.pool.connect();
@@ -50,35 +56,49 @@ export class PgSessionStore implements SessionStore {
     }
   }
 
+  /**
+   * Ends sessions by revoking them (the app role has no DELETE on any tenant table; migration
+   * 0014), then removes this tenant's revoked rows through purge_revoked_sessions(), which deletes
+   * only rows that are already revoked.
+   */
+  private async purge(q: PoolClient): Promise<void> {
+    await q.query('SELECT public.purge_revoked_sessions()');
+  }
+
   async create(tenantId: string, subject: string, now: number): Promise<string> {
     return this.withTenantTx(tenantId, async (q) => {
-      // 1. Delete this subject's expired sessions.
+      // 1. The tenant's expired sessions (RLS scopes every statement to this tenant).
       await q.query(
-        `DELETE FROM sessions WHERE subject = $1 AND ($2 - created_at >= $3 OR $2 - last_seen_at >= $4)`,
-        [subject, now, SESSION_ABSOLUTE_TTL_MS, SESSION_IDLE_TTL_MS],
+        `UPDATE public.sessions SET revoked_at = $1
+         WHERE revoked_at IS NULL AND ($1 - created_at >= $2 OR $1 - last_seen_at >= $3)`,
+        [now, SESSION_ABSOLUTE_TTL_MS, SESSION_IDLE_TTL_MS],
       );
 
-      // 2. Enforce per-subject cap: remove the oldest down to cap - 1.
-      const { rows: subjRows } = await q.query<{ sid: string }>(
-        `SELECT sid FROM sessions WHERE subject = $1 ORDER BY last_seen_at ASC`,
-        [subject],
+      // 2. Per-subject cap: keep this subject's newest cap - 1 live sessions.
+      await q.query(
+        `UPDATE public.sessions SET revoked_at = $1
+         WHERE revoked_at IS NULL AND subject = $2 AND sid NOT IN (
+           SELECT sid FROM public.sessions WHERE revoked_at IS NULL AND subject = $2
+           ORDER BY created_at DESC, sid DESC LIMIT $3)`,
+        [now, subject, SESSIONS_PER_SUBJECT - 1],
       );
-      for (let i = 0; i <= subjRows.length - SESSIONS_PER_SUBJECT; i++) {
-        await q.query(`DELETE FROM sessions WHERE sid = $1`, [subjRows[i]!.sid]);
-      }
 
-      // 3. Enforce per-tenant cap: remove the tenant's LRU down to cap - 1.
-      const { rows: tenantRows } = await q.query<{ sid: string }>(
-        `SELECT sid FROM sessions ORDER BY last_seen_at ASC`,
+      // 3. Per-tenant cap: keep the tenant's cap - 1 most recently used live sessions.
+      await q.query(
+        `UPDATE public.sessions SET revoked_at = $1
+         WHERE revoked_at IS NULL AND sid NOT IN (
+           SELECT sid FROM public.sessions WHERE revoked_at IS NULL
+           ORDER BY last_seen_at DESC, sid DESC LIMIT $2)`,
+        [now, SESSIONS_PER_TENANT - 1],
       );
-      for (let i = 0; i <= tenantRows.length - SESSIONS_PER_TENANT; i++) {
-        await q.query(`DELETE FROM sessions WHERE sid = $1`, [tenantRows[i]!.sid]);
-      }
+
+      await this.purge(q);
 
       // 4. Insert the new session.
       const sid = randomBytes(32).toString('base64url');
       await q.query(
-        `INSERT INTO sessions (tenant_id, sid, subject, created_at, last_seen_at) VALUES ($1, $2, $3, $4, $5)`,
+        `INSERT INTO public.sessions (tenant_id, sid, subject, created_at, last_seen_at)
+         VALUES ($1, $2, $3, $4, $5)`,
         [tenantId, sid, subject, now, now],
       );
       return sid;
@@ -89,47 +109,60 @@ export class PgSessionStore implements SessionStore {
     return now - created >= SESSION_ABSOLUTE_TTL_MS || now - lastSeen >= SESSION_IDLE_TTL_MS;
   }
 
+  /** The live record for `sid`, or null (an expired one is revoked and purged). */
+  private async live(
+    q: PoolClient,
+    sid: string,
+    now: number,
+  ): Promise<{ subject: string; created: number; lastSeen: number } | null> {
+    const { rows } = await q.query<{ subject: string; created_at: string; last_seen_at: string }>(
+      `SELECT subject, created_at, last_seen_at FROM public.sessions
+       WHERE sid = $1 AND revoked_at IS NULL`,
+      [sid],
+    );
+    if (rows.length === 0) return null;
+    const r = rows[0]!;
+    const created = Number(r.created_at);
+    const lastSeen = Number(r.last_seen_at);
+    if (this.expired(created, lastSeen, now)) {
+      await q.query(
+        `UPDATE public.sessions SET revoked_at = $1 WHERE sid = $2 AND revoked_at IS NULL`,
+        [now, sid],
+      );
+      await this.purge(q);
+      return null;
+    }
+    return { subject: r.subject, created, lastSeen };
+  }
+
   async use(sid: string, tenantId: string, now: number): Promise<SessionRecord | null> {
     return this.withTenantTx(tenantId, async (q) => {
-      const { rows } = await q.query<{ subject: string; created_at: string; last_seen_at: string }>(
-        `SELECT subject, created_at, last_seen_at FROM sessions WHERE sid = $1`,
-        [sid],
+      const r = await this.live(q, sid, now);
+      if (!r) return null;
+      await q.query(
+        `UPDATE public.sessions SET last_seen_at = $1 WHERE sid = $2 AND revoked_at IS NULL`,
+        [now, sid],
       );
-      if (rows.length === 0) return null;
-      const r = rows[0]!;
-      const created = Number(r.created_at);
-      const lastSeen = Number(r.last_seen_at);
-      if (this.expired(created, lastSeen, now)) {
-        await q.query(`DELETE FROM sessions WHERE sid = $1`, [sid]);
-        return null;
-      }
-      await q.query(`UPDATE sessions SET last_seen_at = $1 WHERE sid = $2`, [now, sid]);
-      return { tenantId, subject: r.subject, createdAt: created, lastSeenAt: now };
+      return { tenantId, subject: r.subject, createdAt: r.created, lastSeenAt: now };
     });
   }
 
   async peek(sid: string, tenantId: string, now: number): Promise<SessionRecord | null> {
     return this.withTenantTx(tenantId, async (q) => {
-      const { rows } = await q.query<{ subject: string; created_at: string; last_seen_at: string }>(
-        `SELECT subject, created_at, last_seen_at FROM sessions WHERE sid = $1`,
-        [sid],
-      );
-      if (rows.length === 0) return null;
-      const r = rows[0]!;
-      const created = Number(r.created_at);
-      const lastSeen = Number(r.last_seen_at);
-      if (this.expired(created, lastSeen, now)) {
-        await q.query(`DELETE FROM sessions WHERE sid = $1`, [sid]);
-        return null;
-      }
-      return { tenantId, subject: r.subject, createdAt: created, lastSeenAt: lastSeen };
+      const r = await this.live(q, sid, now);
+      if (!r) return null;
+      return { tenantId, subject: r.subject, createdAt: r.created, lastSeenAt: r.lastSeen };
     });
   }
 
   async revoke(sid: string, tenantId: string): Promise<boolean> {
     try {
       return await this.withTenantTx(tenantId, async (q) => {
-        const result = await q.query(`DELETE FROM sessions WHERE sid = $1`, [sid]);
+        const result = await q.query(
+          `UPDATE public.sessions SET revoked_at = $1 WHERE sid = $2 AND revoked_at IS NULL`,
+          [Date.now(), sid],
+        );
+        await this.purge(q);
         return (result.rowCount ?? 0) > 0;
       });
     } catch {
