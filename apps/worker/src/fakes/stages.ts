@@ -39,7 +39,8 @@ export function fakeJudge(): JudgePort {
       base.runWitness(caseFile, w, variants).catch(() =>
         Promise.resolve({
           ...sampleResult,
-          exhibitId: `exhibit-witness-${w.sha256.slice(0, 24)}` as unknown as typeof sampleResult.exhibitId,
+          exhibitId:
+            `exhibit-witness-${w.sha256.slice(0, 24)}` as unknown as typeof sampleResult.exhibitId,
         }),
       ),
     runCounterexample: base.runCounterexample.bind(base),
