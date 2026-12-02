@@ -156,7 +156,7 @@ export const EGRESS_ALLOWLIST: readonly EgressAllow[] = [
     file: 'boot/build.ts',
     what: 'args <non-literal> assembleBuildArgs(dockerfile, tree, iid)',
     reason:
-      '`docker build --network none` with no build args, proxy, secret or host flag; asserted in bundle-build.test.ts (assembleBuildArgs)',
+      '`docker build --network none` with no proxy, secret or host flag, and one fixed build arg (`SOURCE_DATE_EPOCH=0`, for reproducible image IDs); output loaded into the local image store only; asserted in bundle-build.test.ts (assembleBuildArgs)',
   },
   {
     file: 'boot/images.ts',

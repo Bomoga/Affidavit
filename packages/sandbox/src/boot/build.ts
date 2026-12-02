@@ -541,9 +541,22 @@ async function buildIn(
 }
 
 /**
- * The assemble step's `docker build` arguments: no network (`--network none`), no pull, no build
- * args, no proxy, no extra hosts, no secrets or SSH. The generated Dockerfile has no RUN step, so
- * nothing would use a network anyway; the flag makes that hold even if it did.
+ * Fixed `SOURCE_DATE_EPOCH` for the assemble step: the image config's `created` time and every
+ * file time in the new layer are set to it, so the same inputs give the same image ID on any host
+ * (L2-08, replay on another machine). Not a secret and not configurable.
+ */
+export const ASSEMBLE_SOURCE_DATE_EPOCH = '0';
+
+/**
+ * The assemble step's `docker build` arguments: no network (`--network none`), no pull, no proxy,
+ * no extra hosts, no secrets or SSH. The generated Dockerfile has no RUN step, so nothing would use
+ * a network anyway; the flag makes that hold even if it did.
+ *
+ * Reproducible by construction, so a replay on another host rebuilds the image the evidence names:
+ * no provenance or SBOM attestation (each one carries the build time and a random build ref, which
+ * changed the image ID on every build), the one build arg `SOURCE_DATE_EPOCH` set to a constant, and
+ * `rewrite-timestamp` so the layer's file times are that constant too (the jailed steps write the
+ * tree at the time of the build). File modes are already fixed by `stageTree`.
  */
 export function assembleBuildArgs(dockerfile: string, context: string, iidFile: string): string[] {
   return [
@@ -552,6 +565,12 @@ export function assembleBuildArgs(dockerfile: string, context: string, iidFile: 
     'none',
     '--pull=false',
     '--quiet',
+    '--provenance=false',
+    '--sbom=false',
+    '--build-arg',
+    `SOURCE_DATE_EPOCH=${ASSEMBLE_SOURCE_DATE_EPOCH}`,
+    '--output',
+    'type=docker,rewrite-timestamp=true',
     '--label',
     `${IMAGE_LABEL}=1`,
     '--iidfile',

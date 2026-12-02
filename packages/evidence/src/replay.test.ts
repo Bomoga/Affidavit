@@ -94,6 +94,35 @@ describe('replay', () => {
     );
   });
 
+  it('compares rescanClean unless the replay says it did not rerun the rescan', async () => {
+    const { bytes } = await buildBundle(bundleInput());
+    const dirty = () =>
+      new ScriptedJudge({ verifyPatch: () => ({ ...verifyResult(), rescanClean: false }) });
+    const strict = await replay(bytes, { judge: dirty() });
+    expect(strict.ok).toBe(false);
+    expect('exhibits' in strict && strict.exhibits[2]).toMatchObject({
+      status: 'mismatch',
+      differences: [{ field: 'rescanClean', recorded: true, replayed: false }],
+    });
+    expect('notCompared' in strict).toBe(false);
+
+    const host = await replay(bytes, { judge: dirty(), notCompared: ['rescanClean'] });
+    expect(host.ok).toBe(true);
+    expect('notCompared' in host && host.notCompared).toEqual(['rescanClean']);
+    expect(renderReport(host)).toContain('not rerun, so not compared: rescanClean');
+    // Every other field is still compared.
+    const flipped = await replay(bytes, {
+      judge: new ScriptedJudge({
+        verifyPatch: () => ({ ...verifyResult(), rescanClean: false, familyFlipped: false }),
+      }),
+      notCompared: ['rescanClean'],
+    });
+    expect('exhibits' in flipped && flipped.exhibits[2]).toMatchObject({
+      status: 'mismatch',
+      differences: [{ field: 'familyFlipped', recorded: true, replayed: false }],
+    });
+  });
+
   it('ignores timings, which differ between machines', async () => {
     const { bytes } = await buildBundle(bundleInput());
     const slower = (r = counterResult()) => ({

@@ -32,13 +32,27 @@ Run by the Lane 2 owner on the Fedora 44 workstation (gVisor release-20261109.0,
 
 Same variables as step 9 below, plus cosign on PATH. On 2026-11-21 on this host: 4 of 4 in 155 s, nothing left behind. On 2026-11-22, sealing through `VerdictSealer` and `sealingCaseStore`: 4 of 4 in 228 s, nothing left behind.
 
+## Replay from files on a sandbox host (2026-11-28)
+
+`AFFIDAVIT_E2E_EXPORT_DIR=<dir> pnpm --filter @affidavit/signer test:e2e` also writes the sealed bundle (`<sha256>.tar`), its attestation and a `keys.json` with the run's public key. Those three files are all another host needs, besides the setup steps below (4 to 6):
+
+```
+pnpm --filter @affidavit/evidence verify <dir>/<sha256>.tar <dir>/<sha256>.attestation.json --keys <dir>/keys.json
+pnpm --filter @affidavit/evidence replay:host <dir>/<sha256>.tar --expect-sha256 <sha256> \
+  --work-root <judge work root> \
+  --vulnerable "$PWD/packages/corpus/data/src/nodegoat" --safe "$PWD/packages/corpus/data/src/nodegoat-safe" \
+  --app nodegoat --dependency-bundle "$AFFIDAVIT_NODEGOAT_BUNDLE" --bundle-store "$AFFIDAVIT_DEPENDENCY_BUNDLE_ROOT"
+```
+
+On this host: the e2e passed 4 of 4 and exported bundle `215e076d…`; `verify` printed VERIFIED; `replay:host` with a fresh Judge rebuilt both NodeGoat images with the digests the manifest names and reported the same outcome for the witness and the patch (`rescanClean` not compared), exit 0, nothing left behind. The second machine has not run it yet.
+
 ## What still cannot run
 
 - **Without the bundle file, NodeGoat does not build.** The pin is set (2026-11-21), but every host still needs the `<sha256>.tar` in its bundle store; with none configured every NodeGoat case is `unsupported` at build (a dependency fetch). That covers the witness boot, the patched target and the suite image alike.
 - **verifyPatch needs Lane 1's `RescanPort`.** Only `FakeRescan` exists. Without `config.rescan`, `verifyPatch` throws (fail closed) and the startup report carries a note.
 - **Sealing is not wired.** `VerdictSealer` and `sealingCaseStore` (`@affidavit/evidence`, see `evidence-bundles.md`, "Sealing a verdict") seal a verdict with the evidence store and signer client `createRealJudge` returns, and the end to end test below seals through them. Nothing in the worker calls them yet (requests below).
 - **A restart can change the pinned digests.** The sealer pins the case file with `CaseTargets.bind`; after a worker restart that boots the targets again, and if the image IDs differ the bundle names images some exhibits did not run on.
-- **Targets live in process memory.** A worker restart forgets the booted targets; the next Judge call boots again. The image IDs are expected to be stable for the same inputs, but that is not checked here, so evidence from before and after a restart may name different digests (each result is still tied to the image it ran against).
+- **Targets live in process memory.** A worker restart forgets the booted targets; the next Judge call boots again. Since 2026-11-28 the assemble step is reproducible (`boot-recipes.md`, "Reproducible images"), so a restart rebuilds the same image IDs; `CaseTargets.bind` still refuses a case file that names other digests.
 - **`runAddedTests`** still returns null (unchanged from L2-07).
 
 ## On the host, in order
