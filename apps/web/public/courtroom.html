@@ -4492,6 +4492,15 @@
             setStage('intake');
             play();
           }
+          if (d.action === 'stage' && d.stage) {
+            if (d.caseId) {
+              $('caseLabel').textContent = 'case ' + d.caseId;
+              $('caseTag').textContent = 'case ' + d.caseId;
+            }
+            closeTitle();
+            stop();
+            if (STAGES.some((s) => s.id === d.stage)) setStage(d.stage);
+          }
         });
 
         const fromHash = (location.hash || '').slice(1);

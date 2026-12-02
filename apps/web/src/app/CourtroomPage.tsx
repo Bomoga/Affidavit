@@ -1,7 +1,9 @@
 import { Link } from '@tanstack/react-router';
-import { useEffect, useRef } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
+import { ConnectionStatus } from './CaseFile.js';
 import { RunPipeline } from './RunPipeline.js';
-import { useSourceConfig } from './source.js';
+import { useSourceConfig, useTrialStream } from './source.js';
+import type { BackoffPolicy, StreamTransport } from '../model/liveStream.js';
 
 // The 3D courtroom is the app's home page. It is a standalone page in /public so it can load its
 // own three.js build and run its own scene loop outside the React bundle. This route frames it
@@ -9,11 +11,13 @@ import { useSourceConfig } from './source.js';
 // scripts and full-bleed styles from the rest of the app.
 //
 // The courtroom does not carry a sample case. Instead the RunPipeline form starts a real run on
-// the API; when it starts, the case file page opens and streams the trial live. The iframe is
-// told to enter the courtroom so the user sees the scene while they start a run.
+// the API; when it starts, the case's live event stream drives the 3D scene: each stage-entered
+// event from the API advances the courtroom to that stage, so the user watches the trial unfold
+// in real time. The case file page (/cases/:id) stays available for the detailed terminal view.
 export function CourtroomPage() {
   const source = useSourceConfig();
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const [activeCaseId, setActiveCaseId] = useState<string | null>(null);
 
   useEffect(() => {
     document.title = 'Courtroom - Affidavit';
@@ -29,6 +33,15 @@ export function CourtroomPage() {
     if (iframe.contentWindow) send();
     else iframe.addEventListener('load', send, { once: true });
   }, [source.mode]);
+
+  // When a case is created, tell the courtroom to show the intake stage with the case label.
+  function handleCreated(caseId: string) {
+    setActiveCaseId(caseId);
+    iframeRef.current?.contentWindow?.postMessage(
+      { type: 'affidavit-courtroom', action: 'stage', stage: 'intake', caseId },
+      '*',
+    );
+  }
 
   return (
     <div className="courtroom-route">
@@ -46,7 +59,18 @@ export function CourtroomPage() {
         />
       </div>
       {source.mode === 'live' && source.apiBaseUrl ? (
-        <RunPipeline apiBaseUrl={source.apiBaseUrl} />
+        <>
+          <RunPipeline apiBaseUrl={source.apiBaseUrl} onCreated={handleCreated} />
+          {activeCaseId ? (
+            <LiveStage
+              caseId={activeCaseId}
+              transport={source.transport}
+              backoff={source.backoff}
+              maxEvents={source.maxEvents}
+              iframeRef={iframeRef}
+            />
+          ) : null}
+        </>
       ) : source.mode === 'config-error' ? (
         <p role="alert">
           This build is set to use the live API, but its address is missing or is not allowed. Case
@@ -54,5 +78,49 @@ export function CourtroomPage() {
         </p>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * Streams the active case's events and forwards each stage-entered event to the courtroom iframe,
+ * so the 3D scene advances through the real trial stages as they happen. Also renders the
+ * connection status so the user can see whether the stream is live or needs a retry.
+ */
+function LiveStage({
+  caseId,
+  transport,
+  backoff,
+  maxEvents,
+  iframeRef,
+}: {
+  caseId: string;
+  transport: StreamTransport;
+  backoff?: BackoffPolicy;
+  maxEvents?: number;
+  iframeRef: RefObject<HTMLIFrameElement | null>;
+}) {
+  const { snapshot, retry } = useTrialStream(caseId, transport, backoff, maxEvents);
+
+  // Forward the latest stage-entered event to the courtroom iframe.
+  useEffect(() => {
+    const stageEvents = snapshot.events.filter((e) => e.type === 'stage-entered');
+    if (stageEvents.length === 0) return;
+    const latest = stageEvents[stageEvents.length - 1]!;
+    iframeRef.current?.contentWindow?.postMessage(
+      { type: 'affidavit-courtroom', action: 'stage', stage: latest.stage },
+      '*',
+    );
+  }, [snapshot.events, iframeRef]);
+
+  const status = snapshot.status;
+  if (status === 'not-found' || status === 'unauthenticated') return null;
+
+  return (
+    <ConnectionStatus
+      status={status}
+      dropped={snapshot.invalidCount}
+      tooLong={snapshot.tooLong}
+      onRetry={retry}
+    />
   );
 }

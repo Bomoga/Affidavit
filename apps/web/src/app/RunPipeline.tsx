@@ -29,10 +29,13 @@ export function RunPipeline({
   apiBaseUrl,
   create = createCase,
   store,
+  onCreated,
 }: {
   apiBaseUrl?: string;
   create?: Create;
   store?: Pick<Storage, 'getItem' | 'setItem'>;
+  /** When provided, the case id is passed here instead of navigating to the case file. */
+  onCreated?: (caseId: string) => void;
 }) {
   const navigate = useNavigate();
   const uid = useId();
@@ -77,7 +80,8 @@ export function RunPipeline({
           store,
         ),
       );
-      await navigate({ to: '/cases/$caseId', params: { caseId: created.caseId } });
+      if (onCreated) onCreated(created.caseId);
+      else await navigate({ to: '/cases/$caseId', params: { caseId: created.caseId } });
     } catch (err) {
       setError(err instanceof CreateCaseError ? err.message : 'The run could not be started.');
     } finally {
