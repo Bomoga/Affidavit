@@ -80,6 +80,10 @@ checkout (`node packages/corpus/scripts/fetch-pinned.mjs nodegoat`), on the owne
 
 The whole judge sandbox-host suite passed 34 of 34, with no containers or networks left.
 
+### Second class end to end (2026-11-28)
+
+`pnpm --filter @affidavit/signer test:e2e:idor` (`apps/signer/src/e2e-idor.integration.test.ts`) takes the IDOR case down the same path as the injection end to end test: `createRealJudge` boots NodeGoat and an IDOR-safe tree (the vulnerable checkout with NodeGoat's commented-out fix applied in the test, since the corpus has no IDOR safe variant yet), admits the IDOR family on the differential rule (all three pairs), verifies that same fix as a patch (`familyFlipped`, no `rejectedBy`), seals the verdict through `sealingCaseStore` with the signer service and a fresh cosign key, has the public verifier accept the bundle from its bytes and keys file, and replays both exhibits to the same outcomes. Lane 1's re-scan is stubbed clean, as in the injection test (the real re-scan on NodeGoat is issue #107). Same environment as `test:e2e`. On the owner's workstation on 2026-11-28: 3 of 3 in 287 s, nothing left behind.
+
 ## Not done yet
 
 - **`nodegoat-idor-benefits-userid`.** No witness yet. It changes state (`POST /benefits`), so the
