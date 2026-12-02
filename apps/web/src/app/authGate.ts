@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
+import { apiUrl } from '../model/apiUrl.js';
 import type { SourceConfig } from './source.js';
+
+/** The window name of the sign-in popup; the app closes itself after sign-in only under it. */
+export const AUTH_POPUP_NAME = 'github-auth';
 
 /**
  * The auth gate checks whether the API accepts the current request. In github auth mode the API
@@ -19,7 +23,7 @@ export function useAuthGate(source: SourceConfig): AuthGateStatus {
     }
     let cancelled = false;
     setStatus('checking');
-    fetch(`${source.apiBaseUrl}/auth/csrf`, { credentials: 'same-origin' })
+    fetch(apiUrl(source.apiBaseUrl, '/auth/csrf'), { credentials: 'same-origin' })
       .then((res) => {
         if (!cancelled) setStatus(res.status === 401 ? 'unauthenticated' : 'ok');
       })

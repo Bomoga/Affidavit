@@ -1,4 +1,5 @@
 import { ApiRoutes } from '@affidavit/contracts';
+import { apiUrl } from './apiUrl.js';
 
 /** The parsed POST /cases response, as the contract's own schema produces it. */
 type CreateCaseResponse = ReturnType<typeof ApiRoutes.createCase.response.parse>;
@@ -50,10 +51,7 @@ export async function getCsrfToken(
   doFetch: FetchLike = fetch,
 ): Promise<string | null> {
   try {
-    const base = new URL(baseUrl);
-    const prefix = base.pathname.replace(/\/+$/, '');
-    const url = new URL(base.origin);
-    url.pathname = `${prefix}/auth/csrf`;
+    const url = apiUrl(baseUrl, '/auth/csrf');
     const res = await doFetch(url.toString(), { credentials: 'same-origin' });
     if (!res.ok) return null;
     const body = (await res.json().catch(() => null)) as { token?: unknown } | null;
@@ -74,10 +72,7 @@ export async function createCase(
   doFetch: FetchLike = fetch,
   csrfToken?: string,
 ): Promise<CreateCaseResponse> {
-  const base = new URL(baseUrl);
-  const prefix = base.pathname.replace(/\/+$/, '');
-  const url = new URL(base.origin);
-  url.pathname = `${prefix}/cases`;
+  const url = apiUrl(baseUrl, '/cases');
   const headers: Record<string, string> = {
     'content-type': 'application/json',
     accept: 'application/json',

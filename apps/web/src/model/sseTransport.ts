@@ -1,7 +1,9 @@
+import { apiUrl } from './apiUrl.js';
 import {
   isNonRetryableStatus,
   NonRetryableStreamError,
   SAFE_CASE_ID,
+  SessionEndedError,
   type StreamTransport,
 } from './liveStream.js';
 
@@ -15,10 +17,15 @@ export interface SseLimits {
   maxMessage?: number;
 }
 
+/** The one named event the API sends: the session ended (logout or expiry) mid-stream. */
+export const SESSION_ENDED_EVENT = 'session-ended';
+
 /**
- * Splits an SSE byte stream into message data fields. Only `data:` lines are used; `id:`, `event:`
- * and comments are ignored, because the TrialEvent in the data field carries its own seq. A line
- * or message past the limits throws, which the stream treats as a dropped connection.
+ * Splits an SSE byte stream into message data fields. `data:` lines carry the message; `id:` and
+ * comments are ignored, because the TrialEvent in the data field carries its own seq. The one
+ * exception is `event: session-ended`, which throws SessionEndedError so the stream stops instead
+ * of reading its data as a TrialEvent; other event names are ignored. A line or message past the
+ * limits throws, which the stream treats as a dropped connection.
  */
 export async function* sseMessages(
   body: AsyncIterable<Uint8Array>,
@@ -30,10 +37,16 @@ export async function* sseMessages(
   let buffer = '';
   let data: string[] = [];
   let dataChars = 0;
+  let eventName = '';
   const flush = function* () {
-    if (data.length > 0) yield data.join('\n');
+    const name = eventName;
+    const message = data.join('\n');
+    const hasData = data.length > 0;
     data = [];
     dataChars = 0;
+    eventName = '';
+    if (name === SESSION_ENDED_EVENT) throw new SessionEndedError();
+    if (hasData) yield message;
   };
   // Pulls complete lines out of the buffer. A '\r' that ends the buffer may be the first half of
   // a '\r\n' split across chunks, so it waits for the next chunk (or the end of the stream).
@@ -45,6 +58,7 @@ export async function* sseMessages(
       const line = buffer.slice(0, nl);
       buffer = buffer.slice(nl + (buffer.startsWith('\r\n', nl) ? 2 : 1));
       if (line === '') yield* flush();
+      else if (line.startsWith('event:')) eventName = line.slice(6).replace(/^ /, '');
       else if (line.startsWith('data:')) {
         const value = line.slice(5).replace(/^ /, '');
         dataChars += value.length + 1;
@@ -121,15 +135,12 @@ export function isSafeBaseUrl(raw: string): boolean {
 /** GET /cases/:id/events over fetch streaming. No cookies, no URL from content. */
 export function createSseTransport(options: SseTransportOptions): StreamTransport {
   if (!isSafeBaseUrl(options.baseUrl)) throw new Error('Refused: unsafe API base URL');
-  const base = new URL(options.baseUrl);
-  const prefix = base.pathname.replace(/\/+$/, '');
   const doFetch = options.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
   return {
     async open(caseId, afterSeq, signal) {
       if (!SAFE_CASE_ID.test(caseId)) throw new Error('Refused: unsafe case id');
-      // Set the path on a parsed URL so the host can only ever be the configured one.
-      const url = new URL(base.origin);
-      url.pathname = `${prefix}/cases/${encodeURIComponent(caseId)}/events`;
+      // apiUrl sets the path on a parsed URL so the host can only ever be the configured one.
+      const url = apiUrl(options.baseUrl, `/cases/${encodeURIComponent(caseId)}/events`);
       const headers = new Headers({ Accept: 'text/event-stream' });
       if (afterSeq !== undefined) options.applyResume?.({ url, headers }, afterSeq);
       // The session cookie travels with same-origin requests (the Vite dev proxy). 'same-origin'

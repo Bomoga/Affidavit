@@ -10,10 +10,11 @@ import {
   useRouterState,
   type RouterHistory,
 } from '@tanstack/react-router';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CaseListPage, CasePage, LoginPage, NotFoundPage } from './pages.js';
 import { SourceProvider, useSourceConfig, type SourceConfig } from './source.js';
-import { useAuthGate } from './authGate.js';
+import { apiUrl } from '../model/apiUrl.js';
+import { AUTH_POPUP_NAME, useAuthGate } from './authGate.js';
 import { APP_CSS } from './styles.js';
 
 function ConfigErrorPage() {
@@ -41,6 +42,7 @@ function Layout() {
   const previous = useRef(pathname);
   const gate = useAuthGate(source);
   const apiBaseUrl = source.mode === 'live' ? source.apiBaseUrl : undefined;
+  const [signOutFailed, setSignOutFailed] = useState(false);
 
   // After a client-side navigation, move focus to the content so keyboard and screen reader
   // users land on the new page instead of the link they activated.
@@ -56,7 +58,9 @@ function Layout() {
   // If this page loaded inside a popup (the OAuth sign-in flow opens a popup that redirects
   // back here after GitHub authorization), notify the opener window so it can reload and
   // pick up the session cookie. popup.location access is blocked in sandboxed iframes, so
-  // the LoginPage listens for this postMessage instead of polling the popup's URL.
+  // the LoginPage listens for this postMessage instead of polling the popup's URL. The popup
+  // then closes itself, so no second app window is left open. It closes only when it is the
+  // sign-in popup (by window name), never a tab some other page opened.
   useEffect(() => {
     const opener = window.opener as Window | null;
     if (opener && !opener.closed) {
@@ -65,6 +69,7 @@ function Layout() {
       } catch {
         // Opener might be restricted; the popup-closed fallback in LoginPage handles it.
       }
+      if (window.name === AUTH_POPUP_NAME) window.close();
     }
   }, []);
 
@@ -78,18 +83,24 @@ function Layout() {
 
   async function handleSignOut() {
     if (!apiBaseUrl) return;
+    setSignOutFailed(false);
     try {
-      const csrfRes = await fetch(`${apiBaseUrl}/auth/csrf`, { credentials: 'same-origin' });
+      const csrfRes = await fetch(apiUrl(apiBaseUrl, '/auth/csrf'), {
+        credentials: 'same-origin',
+      });
+      if (!csrfRes.ok) throw new Error('csrf token request failed');
       const body = (await csrfRes.json()) as { token?: unknown };
       if (typeof body.token !== 'string') throw new Error('csrf token missing');
-      const token = body.token;
-      await fetch(`${apiBaseUrl}/auth/logout`, {
+      const res = await fetch(apiUrl(apiBaseUrl, '/auth/logout'), {
         method: 'POST',
         credentials: 'same-origin',
-        headers: { 'x-csrf-token': token },
+        headers: { 'x-csrf-token': body.token },
       });
+      if (!res.ok) throw new Error('logout failed');
     } catch {
-      // Even if the server call fails, clearing the cookie is best-effort.
+      // The server did not end the session, so do not reload as if signed out.
+      setSignOutFailed(true);
+      return;
     }
     window.location.reload();
   }
@@ -116,6 +127,9 @@ function Layout() {
         </div>
       </header>
       <main id="main" tabIndex={-1} ref={mainRef}>
+        {signOutFailed ? (
+          <p role="alert">Sign out failed. You are still signed in. Try again.</p>
+        ) : null}
         {source.mode === 'config-error' ? (
           <ConfigErrorPage />
         ) : gate === 'unauthenticated' ? (

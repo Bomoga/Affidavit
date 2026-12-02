@@ -207,7 +207,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       signed: true,
       httpOnly: true,
       secure: auth.cookies?.secure ?? true,
-      sameSite: 'strict',
+      // 'none' only in the Base44 preview, where POSTs come from a cross-site iframe.
+      sameSite: auth.cookies?.csrfSameSite ?? 'strict',
       path: '/',
     },
     // Header only: a token in the query string would end up in logs and histories.
