@@ -130,6 +130,72 @@ describe('rescanPatchedTree', () => {
     expect(r).toMatchObject({ clean: false, reason: 'scan-partial' });
   });
 
+  /** Replaces the run's notifications with these `[id, message]` pairs. */
+  const notices = (seen: Seen, list: [string, string][]) =>
+    replay('patched', seen, (doc) => {
+      const run = (doc['runs'] as { invocations: unknown[] }[])[0];
+      if (run) {
+        run.invocations = [
+          {
+            executionSuccessful: true,
+            toolExecutionNotifications: list.map(([id, text]) => ({
+              level: 'warning',
+              descriptor: { id },
+              message: { text },
+            })),
+          },
+        ];
+      }
+    });
+
+  it('is clean when every coverage loss provably names another existing file (#107)', async () => {
+    // The shapes Semgrep 1.184.0 printed on NodeGoat's vendored minified JS (issue #107).
+    const { tree, seen, deps } = setup('patched');
+    const r = await rescanPatchedTree(
+      deps(
+        notices(seen, [
+          ['Syntax error', 'Syntax error at line /src/src/a#b.js:1:\n `?.8` was unexpected'],
+          [
+            'Timeout',
+            'Timeout when running affidavit.idor.route-param-to-data-access on /src/src/é.js:\n ',
+          ],
+        ]),
+      ),
+      whereCase,
+      tree,
+    );
+    expect(r).toMatchObject({ clean: true, reason: 'clean' });
+  });
+
+  it.each([
+    ['the case file itself', [['Timeout', 'Timeout when running r on /src/src/routes.js:\n ']]],
+    [
+      'a file that is not in the tree',
+      [['Syntax error', 'Syntax error at line /src/src/gone.js:1:\n x']],
+    ],
+    [
+      'another file, but the message also holds the case path',
+      [['Timeout', 'Timeout when running r on /src/src/a#b.js:\n src/routes.js']],
+    ],
+    ['a path that climbs out', [['Timeout', 'Timeout when running r on /src/src/../src/é.js:\n ']]],
+    ['an id with another shape', [['Timeout', 'Syntax error at line /src/src/a#b.js:1:\n x']]],
+    ['an unknown notification', [['Fatal error', 'something went wrong']]],
+    [
+      'one provable notification next to one that is not',
+      [
+        ['Syntax error', 'Syntax error at line /src/src/a#b.js:1:\n x'],
+        ['Other', 'skipped some files'],
+      ],
+    ],
+  ] as [string, [string, string][]][])(
+    'stays scan-partial for a notification about %s',
+    async (_what, list) => {
+      const { tree, seen, deps } = setup('patched');
+      const r = await rescanPatchedTree(deps(notices(seen, list)), whereCase, tree);
+      expect(r).toMatchObject({ clean: false, reason: 'scan-partial' });
+    },
+  );
+
   it('is not clean when a finding of the rule in that file was skipped by the normalizer', async () => {
     const { tree, seen, deps } = setup('patched');
     const noRegion = replay('patched', seen, (doc) => {
