@@ -75,15 +75,24 @@ const timesMs = (run: () => unknown): number[] =>
 const medianMs = (run: () => unknown): number => timesMs(run)[1]!;
 /** Ceiling on the median run. */
 const CEILING_MS = 1000;
+/** Fastest of five runs: more samples so one GC pause on a shared CI runner cannot decide. */
+const fastestMs = (run: () => unknown): number =>
+  Math.min(
+    ...[0, 1, 2, 3, 4].map(() => {
+      const t0 = performance.now();
+      run();
+      return performance.now() - t0;
+    }),
+  );
 /**
- * Linear growth: 4x the input may take at most 6x the time, plus 50 ms of timer and GC noise.
- * Compares the fastest of three runs at each size, the least noisy estimate of the real cost.
+ * Linear growth: 4x the input may take at most 10x the time, plus 50 ms of timer and GC noise.
+ * Quadratic growth would be 16x, so this still catches it; 6x flaked at 8x under CI load.
  */
 const expectLinear = (run: (text: string) => unknown, text: string, label: string) => {
-  const small = timesMs(() => run(text.slice(0, text.length / 4)))[0]!;
-  const large = timesMs(() => run(text))[0]!;
+  const small = fastestMs(() => run(text.slice(0, text.length / 4)));
+  const large = fastestMs(() => run(text));
   expect(large, `${label}: ${large.toFixed(1)} ms vs ${small.toFixed(1)} ms`).toBeLessThan(
-    6 * small + 50,
+    10 * small + 50,
   );
 };
 
