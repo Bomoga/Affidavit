@@ -58,7 +58,8 @@ export interface TraceObservations {
   egressAttempts: number;
   /**
    * The first `MAX_EGRESS_EVENTS` egress attempts in trace order. Fewer entries than
-   * `egressAttempts` means the rest were counted but not listed.
+   * `egressAttempts` means the rest were counted but not listed (past the cap, or a sendmsg or
+   * sendmmsg, whose destination gVisor does not print).
    */
   egress: EgressEvent[];
   /**
@@ -135,7 +136,14 @@ const HOST_PROCESS_REFUSED =
   /^W\d{4} \d{2}:\d{2}:\d{2}\.\d+\s+\d+ task_image\.go:\d+\] Failed to create new memory manager/;
 
 const FORKS = new Set(['clone', 'clone3', 'fork', 'vfork']);
-const SENDS = new Set(['connect', 'sendto', 'sendmsg', 'sendmmsg']);
+const SENDS = new Set(['connect', 'sendto']);
+/**
+ * Sends whose destination gVisor does not render (runsc release-20261109.0): sendmsg shows only a
+ * pointer (`{name=0x7ec18bc21f20, namelen=16, ...}`) and sendmmsg not even that.
+ */
+const OPAQUE_SENDS = new Set(['sendmsg', 'sendmmsg']);
+/** A sendmsg that names no destination: it goes to the socket's peer, set by a traced connect. */
+const SENDMSG_NO_NAME = /^0x[0-9a-f]+ socket:\[\d+\], 0x[0-9a-f]+ \{name=0x0, namelen=/;
 
 const WRITE_FLAGS = /O_WRONLY|O_RDWR|O_CREAT|O_TRUNC|O_APPEND/;
 
@@ -202,6 +210,17 @@ function remoteDestination(
   if (v4 === DOCKER_EMBEDDED_DNS) return dest;
   if (v4.startsWith('127.')) return null;
   return localNetworks.some((net) => inCidr(v4, net)) ? null : dest;
+}
+
+/**
+ * Whether a sendmsg or sendmmsg may have gone outside the jail. gVisor does not render where it
+ * was going, so it counts unless it is a sendmsg that plainly names no destination (fail closed:
+ * one to a named loopback or unix address counts too).
+ */
+function mayLeave(name: string, args: string): boolean | 'malformed' {
+  const bare = outsideQuotes(args);
+  if (bare === null) return 'malformed';
+  return name !== 'sendmsg' || !SENDMSG_NO_NAME.test(bare);
 }
 
 const IPV4 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
@@ -307,6 +326,11 @@ export function parseTrace(text: string, opts: TraceOptions): TraceObservations 
           });
         }
       }
+    } else if (OPAQUE_SENDS.has(name)) {
+      // Counted but never listed: there is no address to list.
+      const leaves = mayLeave(name, args);
+      if (leaves === 'malformed') out.tampered = true;
+      else if (leaves) out.egressAttempts += 1;
     } else if (OPENS.has(name)) {
       const path = firstPath(args);
       const sensitive = path !== null && opts.sensitivePaths.some((p) => under(path, p));
