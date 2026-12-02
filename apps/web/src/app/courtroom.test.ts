@@ -18,8 +18,12 @@ describe('courtroom', () => {
     expect(page).toContain('(prefers-reduced-motion: reduce)');
   });
 
-  it('says it is a sample case that is not wired to the API', () => {
-    expect(page).toMatch(/Sample case, not wired to the API/);
+  it('does not present a sample case', () => {
+    expect(page).not.toMatch(/Sample case/);
+  });
+
+  it('listens for real run data from the parent app', () => {
+    expect(page).toMatch(/affidavit-courtroom/);
   });
 
   it('uses no em dash', () => {
