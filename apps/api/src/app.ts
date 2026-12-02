@@ -110,9 +110,7 @@ export function isAcceptableRepoUrl(raw: string): boolean {
  * the tenant on first sign-in using the owner connection. Gated on BASE44_PREVIEW_MODE so the
  * production provisioning gate (owner-provisioned tenants only) is unchanged.
  */
-function previewProvisionCheck(
-  backend: CaseBackend,
-): (tenantId: string) => Promise<boolean> {
+function previewProvisionCheck(backend: CaseBackend): (tenantId: string) => Promise<boolean> {
   const ownerUrl = process.env.AFFIDAVIT_OWNER_DATABASE_URL;
   if (process.env.BASE44_PREVIEW_MODE !== '1' || !ownerUrl) {
     return (tenantId) => backend.isProvisioned(tenantId);

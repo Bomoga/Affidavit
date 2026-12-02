@@ -200,7 +200,14 @@ export function githubAuth(config: GithubAuthConfig, deps: GithubAuthDeps = {}):
   }
 
   async function exchange(code: string, verifier: string): Promise<{ id: number } | null> {
-    console.error('[oauth-debug] exchange called, code length:', code.length, 'verifier length:', verifier.length, 'redirect_uri:', config.redirectUrl);
+    console.error(
+      '[oauth-debug] exchange called, code length:',
+      code.length,
+      'verifier length:',
+      verifier.length,
+      'redirect_uri:',
+      config.redirectUrl,
+    );
     const tokenRes = await doFetch('https://github.com/login/oauth/access_token', {
       method: 'POST',
       headers: { accept: 'application/json', 'content-type': 'application/json' },
@@ -216,7 +223,11 @@ export function githubAuth(config: GithubAuthConfig, deps: GithubAuthDeps = {}):
     });
     if (!tokenRes.ok) {
       const errBody = await tokenRes.text().catch(() => 'unreadable');
-      console.error('[oauth-debug] token endpoint returned', tokenRes.status, errBody.slice(0, 200));
+      console.error(
+        '[oauth-debug] token endpoint returned',
+        tokenRes.status,
+        errBody.slice(0, 200),
+      );
       return null;
     }
     const token = (await readCapped(tokenRes)) as { access_token?: unknown };
@@ -224,10 +235,16 @@ export function githubAuth(config: GithubAuthConfig, deps: GithubAuthDeps = {}):
       typeof token.access_token !== 'string' ||
       !/^[\x21-\x7e]{1,512}$/.test(token.access_token)
     ) {
-      console.error('[oauth-debug] token response missing access_token', JSON.stringify(token).slice(0, 200));
+      console.error(
+        '[oauth-debug] token response missing access_token',
+        JSON.stringify(token).slice(0, 200),
+      );
       return null;
     }
-    console.error('[oauth-debug] token exchange succeeded, access_token length:', token.access_token.length);
+    console.error(
+      '[oauth-debug] token exchange succeeded, access_token length:',
+      token.access_token.length,
+    );
     const userRes = await doFetch('https://api.github.com/user', {
       headers: {
         accept: 'application/vnd.github+json',
@@ -245,7 +262,10 @@ export function githubAuth(config: GithubAuthConfig, deps: GithubAuthDeps = {}):
     }
     const user = (await readCapped(userRes)) as { id?: unknown };
     if (typeof user.id !== 'number' || !Number.isSafeInteger(user.id) || user.id <= 0) {
-      console.error('[oauth-debug] user response missing valid id', JSON.stringify(user).slice(0, 200));
+      console.error(
+        '[oauth-debug] user response missing valid id',
+        JSON.stringify(user).slice(0, 200),
+      );
       return null;
     }
     return { id: user.id };

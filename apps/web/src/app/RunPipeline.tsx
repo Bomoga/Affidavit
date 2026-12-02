@@ -65,7 +65,12 @@ export function RunPipeline({
     setError(null);
     try {
       const token = await getCsrfToken(apiBaseUrl);
-      const created = await create(apiBaseUrl, { repoUrl: repo, commit: sha }, fetch, token ?? undefined);
+      const created = await create(
+        apiBaseUrl,
+        { repoUrl: repo, commit: sha },
+        fetch,
+        token ?? undefined,
+      );
       setRuns(
         addRun(
           { caseId: created.caseId, repoUrl: repo, startedAt: new Date().toISOString() },
