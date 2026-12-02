@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { apiUrl } from '../model/apiUrl.js';
+import { apiCredentials, apiUrl } from '../model/apiUrl.js';
 import type { SourceConfig } from './source.js';
 
 /** The window name of the sign-in popup; the app closes itself after sign-in only under it. */
@@ -23,7 +23,9 @@ export function useAuthGate(source: SourceConfig): AuthGateStatus {
     }
     let cancelled = false;
     setStatus('checking');
-    fetch(apiUrl(source.apiBaseUrl, '/auth/csrf'), { credentials: 'same-origin' })
+    fetch(apiUrl(source.apiBaseUrl, '/auth/csrf'), {
+      credentials: apiCredentials(source.apiBaseUrl),
+    })
       .then((res) => {
         if (!cancelled) setStatus(res.status === 401 ? 'unauthenticated' : 'ok');
       })

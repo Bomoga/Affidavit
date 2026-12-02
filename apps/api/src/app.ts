@@ -183,7 +183,11 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
   await app.register(fastifyCors, {
     origin: (origin, cb) => cb(null, origin !== undefined && allowedOrigins.has(origin)),
-    credentials: auth.usesCookies,
+    // Credentials are allowed for the exact allowlisted origins in both auth modes. The web client
+    // sends credentials: 'include' whenever the API is on another origin (it cannot tell the auth
+    // mode), and a browser rejects such a response without this header. Dev auth sets no cookie,
+    // so this grants an allowed origin nothing it could not already read.
+    credentials: true,
     methods: ['GET', 'POST'],
     allowedHeaders: ['content-type', 'x-csrf-token', 'last-event-id'],
     maxAge: 600,

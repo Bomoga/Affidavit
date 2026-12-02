@@ -169,3 +169,37 @@ describe('live case page when the session is gone', () => {
     );
   });
 });
+
+describe('credentials for the auth gate and sign out', () => {
+  const sourceAt = (apiBaseUrl: string): SourceConfig => ({
+    mode: 'live',
+    transport: idleTransport,
+    apiBaseUrl,
+  });
+
+  async function signOutCredentials(apiBaseUrl: string) {
+    const seen: (RequestCredentials | undefined)[] = [];
+    stubFetch((url, init) => {
+      seen.push(init?.credentials);
+      return url.endsWith('/auth/logout')
+        ? new Response(null, { status: 204 })
+        : Response.json({ token: 'tok' });
+    });
+    renderApp('/', sourceAt(apiBaseUrl));
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    return seen;
+  }
+
+  it("sends 'include' when the API is on another origin (gate, csrf, logout)", async () => {
+    const seen = await signOutCredentials('http://127.0.0.1:3999');
+    expect(seen).toHaveLength(3);
+    expect(new Set(seen)).toEqual(new Set(['include']));
+  });
+
+  it("sends 'same-origin' when the API is on the page's origin", async () => {
+    const seen = await signOutCredentials(`${realLocation.origin}/api`);
+    expect(seen).toHaveLength(3);
+    expect(new Set(seen)).toEqual(new Set(['same-origin']));
+  });
+});

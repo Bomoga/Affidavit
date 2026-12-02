@@ -13,7 +13,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { CaseListPage, CasePage, LoginPage, NotFoundPage } from './pages.js';
 import { SourceProvider, useSourceConfig, type SourceConfig } from './source.js';
-import { apiUrl } from '../model/apiUrl.js';
+import { apiCredentials, apiUrl } from '../model/apiUrl.js';
 import { AUTH_POPUP_NAME, useAuthGate } from './authGate.js';
 import { APP_CSS } from './styles.js';
 
@@ -86,14 +86,14 @@ function Layout() {
     setSignOutFailed(false);
     try {
       const csrfRes = await fetch(apiUrl(apiBaseUrl, '/auth/csrf'), {
-        credentials: 'same-origin',
+        credentials: apiCredentials(apiBaseUrl),
       });
       if (!csrfRes.ok) throw new Error('csrf token request failed');
       const body = (await csrfRes.json()) as { token?: unknown };
       if (typeof body.token !== 'string') throw new Error('csrf token missing');
       const res = await fetch(apiUrl(apiBaseUrl, '/auth/logout'), {
         method: 'POST',
-        credentials: 'same-origin',
+        credentials: apiCredentials(apiBaseUrl),
         headers: { 'x-csrf-token': body.token },
       });
       if (!res.ok) throw new Error('logout failed');

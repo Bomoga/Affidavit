@@ -54,7 +54,7 @@ Run from this directory, or add `--filter @affidavit/api` from the repo root.
 - Ids are validated before any lookup: case id `^[A-Za-z0-9_-]{1,128}$` (same rule as the web client and MCP server), bundle digest `^[0-9a-f]{64}$`.
 - Error bodies are `{ "error": <fixed code> }` from `src/errors.ts`. Nothing from the request is echoed; 500s carry no detail and log only a scrubbed message.
 - Logs record method, path (no query string) and status. No header, cookie, body or secret is logged; a test asserts this.
-- Strict CSP (`default-src 'none'`, `frame-ancestors 'none'`), HSTS, nosniff, `no-referrer`, CORP same-origin, `Cache-Control: no-store`. CORS allows only exact `AFFIDAVIT_WEB_ORIGINS`, credentials only in github mode.
+- Strict CSP (`default-src 'none'`, `frame-ancestors 'none'`), HSTS, nosniff, `no-referrer`, CORP same-origin, `Cache-Control: no-store`. CORS allows only exact `AFFIDAVIT_WEB_ORIGINS`, with credentials for those origins in both auth modes (the web client sends `credentials: 'include'` to a cross-origin API; dev auth sets no cookie, so this exposes nothing extra).
 - Rate limits: global `AFFIDAVIT_RATE_LIMIT_MAX` per minute per IP (default 300), plus per-route limits. `trustProxy` is off: behind a proxy every client shares one bucket (follow-up).
 - Configuration: `AFFIDAVIT_API_HOST`, `AFFIDAVIT_API_PORT`, `AFFIDAVIT_API_STORE` (`memory` or `postgres`), `AFFIDAVIT_APP_DATABASE_URL` (secret), `AFFIDAVIT_INTAKE_IMPL`, `AFFIDAVIT_WEB_ORIGINS`, `AFFIDAVIT_GITHUB_WEBHOOK_SECRET` (secret), `AFFIDAVIT_API_LOG_LEVEL`.
 

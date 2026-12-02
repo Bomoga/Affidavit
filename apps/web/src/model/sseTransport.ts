@@ -1,4 +1,4 @@
-import { apiUrl } from './apiUrl.js';
+import { apiCredentials, apiUrl } from './apiUrl.js';
 import {
   isNonRetryableStatus,
   NonRetryableStreamError,
@@ -143,9 +143,13 @@ export function createSseTransport(options: SseTransportOptions): StreamTranspor
       const url = apiUrl(options.baseUrl, `/cases/${encodeURIComponent(caseId)}/events`);
       const headers = new Headers({ Accept: 'text/event-stream' });
       if (afterSeq !== undefined) options.applyResume?.({ url, headers }, afterSeq);
-      // The session cookie travels with same-origin requests (the Vite dev proxy). 'same-origin'
-      // sends cookies only when the API is same-origin, so cross-origin dev auth is unaffected.
-      const res = await doFetch(url, { headers, signal, credentials: 'same-origin' });
+      // The session cookie must travel with the stream: 'same-origin' behind the preview's Vite
+      // proxy, 'include' when the API is on another origin (local GitHub sign-in).
+      const res = await doFetch(url, {
+        headers,
+        signal,
+        credentials: apiCredentials(options.baseUrl),
+      });
       if (isNonRetryableStatus(res.status)) throw new NonRetryableStreamError(res.status);
       if (!res.ok || !res.body) throw new Error(`Event stream refused with status ${res.status}`);
       return sseMessages(chunks(res.body), options.limits);

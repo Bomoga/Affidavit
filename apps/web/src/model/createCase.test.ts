@@ -55,11 +55,18 @@ describe('createCase', () => {
     expect(created).toEqual({ schemaVersion: 1, caseId: 'case-api-abc123', stage: 'intake' });
     const [url, init] = doFetch.mock.calls[0]!;
     expect(url).toBe('https://api.example.com/cases');
+    // The API is on another origin than the page, so the session cookie needs 'include'.
     expect(init).toMatchObject({
       method: 'POST',
-      credentials: 'same-origin',
+      credentials: 'include',
       body: JSON.stringify(INPUT),
     });
+  });
+
+  it('uses same-origin credentials when the API shares the page origin', async () => {
+    const doFetch = respond({ schemaVersion: 1, caseId: 'case-api-abc123', stage: 'intake' });
+    await createCase(`${window.location.origin}/api`, INPUT, doFetch);
+    expect(doFetch.mock.calls[0]![1]).toMatchObject({ credentials: 'same-origin' });
   });
 
   it('keeps a path prefix on the API base URL', async () => {
