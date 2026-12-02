@@ -100,16 +100,46 @@ function LiveStage({
   iframeRef: RefObject<HTMLIFrameElement | null>;
 }) {
   const { snapshot, retry } = useTrialStream(caseId, transport, backoff, maxEvents);
+  const forwardedIndexRef = useRef(0);
+  const lastCaseIdRef = useRef(caseId);
+  if (lastCaseIdRef.current !== caseId) {
+    lastCaseIdRef.current = caseId;
+    forwardedIndexRef.current = 0;
+  }
 
-  // Forward the latest stage-entered event to the courtroom iframe.
+  // Forward stage-entered events to the courtroom iframe one at a time with a
+  // delay, so the 3D scene advances through each trial stage visibly. When the
+  // fake trial completes instantly, all events arrive in one batch; without
+  // pacing, the courtroom would jump straight to the verdict.
   useEffect(() => {
     const stageEvents = snapshot.events.filter((e) => e.type === 'stage-entered');
     if (stageEvents.length === 0) return;
-    const latest = stageEvents[stageEvents.length - 1]!;
-    iframeRef.current?.contentWindow?.postMessage(
-      { type: 'affidavit-courtroom', action: 'stage', stage: latest.stage },
-      '*',
-    );
+
+    const start = forwardedIndexRef.current;
+    if (start >= stageEvents.length) return;
+
+    const STAGE_DELAY_MS = 800;
+    let cancelled = false;
+
+    const forward = (i: number) => {
+      if (cancelled || i >= stageEvents.length) return;
+      const event = stageEvents[i];
+      if (!event) return;
+      iframeRef.current?.contentWindow?.postMessage(
+        { type: 'affidavit-courtroom', action: 'stage', stage: event.stage },
+        '*',
+      );
+      forwardedIndexRef.current = i + 1;
+      if (i + 1 < stageEvents.length) {
+        setTimeout(() => forward(i + 1), STAGE_DELAY_MS);
+      }
+    };
+
+    const timer = setTimeout(() => forward(start), 0);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
   }, [snapshot.events, iframeRef]);
 
   const status = snapshot.status;
