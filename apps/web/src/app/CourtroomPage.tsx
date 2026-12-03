@@ -3,6 +3,7 @@ import { type RefObject, useEffect, useRef, useState } from 'react';
 import { ConnectionStatus } from './CaseFile.js';
 import { RunPipeline } from './RunPipeline.js';
 import { useSourceConfig, useTrialStream } from './source.js';
+import { courtroomStages } from '../model/courtroomStages.js';
 import type { BackoffPolicy, StreamTransport } from '../model/liveStream.js';
 
 // The 3D courtroom is the app's home page. It is a standalone page in /public so it can load its
@@ -82,8 +83,8 @@ export function CourtroomPage() {
 }
 
 /**
- * Streams the active case's events and forwards each stage-entered event to the courtroom iframe,
- * so the 3D scene advances through the real trial stages as they happen. Also renders the
+ * Streams the active case's events and forwards each stage the record reaches to the courtroom
+ * iframe, so the 3D scene advances through the real trial stages as they happen. Also renders the
  * connection status so the user can see whether the stream is live or needs a retry.
  */
 function LiveStage({
@@ -107,12 +108,14 @@ function LiveStage({
     forwardedIndexRef.current = 0;
   }
 
-  // Forward stage-entered events to the courtroom iframe one at a time with a
-  // delay, so the 3D scene advances through each trial stage visibly. When the
-  // fake trial completes instantly, all events arrive in one batch; without
-  // pacing, the courtroom would jump straight to the verdict.
+  // Forward each stage the record reaches to the courtroom iframe one at a time
+  // with a delay, so the 3D scene advances through each trial stage visibly. When
+  // the fake trial completes instantly, all events arrive in one batch; without
+  // pacing, the courtroom would jump straight to the verdict. The stages come from
+  // courtroomStages, not only stage-entered events, so the verdict, a dismissal
+  // and an escalation each reach their closing scene.
   useEffect(() => {
-    const stageEvents = snapshot.events.filter((e) => e.type === 'stage-entered');
+    const stageEvents = courtroomStages(snapshot.events);
     if (stageEvents.length === 0) return;
 
     const start = forwardedIndexRef.current;
@@ -123,10 +126,10 @@ function LiveStage({
 
     const forward = (i: number) => {
       if (cancelled || i >= stageEvents.length) return;
-      const event = stageEvents[i];
-      if (!event) return;
+      const stage = stageEvents[i];
+      if (!stage) return;
       iframeRef.current?.contentWindow?.postMessage(
-        { type: 'affidavit-courtroom', action: 'stage', stage: event.stage },
+        { type: 'affidavit-courtroom', action: 'stage', stage },
         '*',
       );
       forwardedIndexRef.current = i + 1;
