@@ -12,6 +12,7 @@ import {
 } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { CaseListPage, CasePage, LoginPage, NotFoundPage } from './pages.js';
+import { CourtroomPage } from './CourtroomPage.js';
 import { SourceProvider, useSourceConfig, type SourceConfig } from './source.js';
 import { apiCredentials, apiUrl } from '../model/apiUrl.js';
 import { AUTH_POPUP_NAME, useAuthGate } from './authGate.js';
@@ -77,7 +78,7 @@ function Layout() {
   // sign-in loop. Redirect to the case list instead.
   useEffect(() => {
     if (gate === 'ok' && pathname === '/login') {
-      void navigate({ to: '/' });
+      void navigate({ to: '/cases' });
     }
   }, [gate, pathname, navigate]);
 
@@ -115,7 +116,7 @@ function Layout() {
         <div className="header-inner">
           <p className="brand">Affidavit</p>
           <nav aria-label="Primary">
-            <Link to="/">Case files</Link>
+            <Link to="/cases">Case files</Link>
             {gate === 'ok' ? (
               <button type="button" onClick={() => void handleSignOut()} className="nav-button">
                 Sign out
@@ -153,6 +154,11 @@ const rootRoute = createRootRoute({ component: Layout, notFoundComponent: NotFou
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
+  component: CourtroomPage,
+});
+const caseListRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/cases',
   component: CaseListPage,
 });
 const caseRoute = createRoute({
@@ -165,7 +171,7 @@ const loginRoute = createRoute({
   path: '/login',
   component: LoginPage,
 });
-const routeTree = rootRoute.addChildren([indexRoute, caseRoute, loginRoute]);
+const routeTree = rootRoute.addChildren([indexRoute, caseListRoute, caseRoute, loginRoute]);
 
 export function createAppRouter(history?: RouterHistory) {
   return createRouter({ routeTree, ...(history ? { history } : {}) });

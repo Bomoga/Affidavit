@@ -126,7 +126,7 @@ describe('live case page', () => {
   });
 
   it('offers a run form instead of fixtures in live mode', async () => {
-    renderApp('/', live(createFakeTransport({ events: GATE })));
+    renderApp('/cases', live(createFakeTransport({ events: GATE })));
     expect(await screen.findByRole('heading', { name: 'Run a pipeline' })).toBeTruthy();
     expect(screen.queryByRole('table', { name: 'Case files' })).toBeNull();
   });

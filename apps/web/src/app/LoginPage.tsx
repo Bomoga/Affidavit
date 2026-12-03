@@ -103,7 +103,7 @@ export function LoginPage() {
         </p>
       </section>
       <p>
-        <Link to="/">Back to case files</Link>
+        <Link to="/cases">Back to case files</Link>
       </p>
     </>
   );

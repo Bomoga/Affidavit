@@ -24,7 +24,7 @@ function CaseCrumbs({ caseId }: { caseId: string }) {
     <nav className="crumbs" aria-label="Breadcrumb">
       <ol>
         <li>
-          <Link to="/">Case files</Link>
+          <Link to="/cases">Case files</Link>
         </li>
         <li aria-current="page">{caseId}</li>
       </ol>
@@ -186,7 +186,7 @@ export function NotFoundPage() {
       <h1 id="page-heading">Case file not found</h1>
       <p>There is no case file at this address.</p>
       <p>
-        <Link to="/">Back to all case files</Link>
+        <Link to="/cases">Back to all case files</Link>
       </p>
     </>
   );

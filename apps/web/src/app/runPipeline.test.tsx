@@ -59,7 +59,7 @@ describe('run a pipeline', () => {
         stage: 'intake',
       }),
     );
-    const { router, container } = renderApp('/', liveSource());
+    const { router, container } = renderApp('/cases', liveSource());
     expect(await screen.findByRole('heading', { name: 'Run a pipeline' })).toBeTruthy();
     expect(checkAccessibility(container, APP_CSS)).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Run pipeline' }));
@@ -79,14 +79,14 @@ describe('run a pipeline', () => {
 
   it("shows the API's refusal and stays on the list", async () => {
     create.mockRejectedValue(new CreateCaseError(400, 'bad-request'));
-    const { router } = renderApp('/', liveSource());
+    const { router } = renderApp('/cases', liveSource());
     fireEvent.click(await screen.findByRole('button', { name: 'Run pipeline' }));
     expect((await screen.findByRole('alert')).textContent).toContain('bad-request');
-    expect(router.state.location.pathname).toBe('/');
+    expect(router.state.location.pathname).toBe('/cases');
   });
 
   it('refuses a repository that is not GitHub before calling the API', async () => {
-    const { container } = renderApp('/', liveSource());
+    const { container } = renderApp('/cases', liveSource());
     fireEvent.change(await screen.findByLabelText('Repository'), {
       target: { value: 'https://gitlab.com/OWASP/NodeGoat' },
     });
@@ -97,7 +97,7 @@ describe('run a pipeline', () => {
   });
 
   it('refuses a commit that is not a 40-character hash', async () => {
-    renderApp('/', liveSource());
+    renderApp('/cases', liveSource());
     fireEvent.change(await screen.findByLabelText('Commit'), { target: { value: 'main' } });
     fireEvent.click(screen.getByRole('button', { name: 'Run pipeline' }));
     expect((await screen.findByRole('alert')).textContent).toContain('40-character');
@@ -115,7 +115,7 @@ describe('run a pipeline', () => {
         },
       ]),
     );
-    renderApp('/', liveSource());
+    renderApp('/cases', liveSource());
     const table = await screen.findByRole('table', { name: 'Recent runs' });
     const link = within(table).getByRole('link', { name: 'case-api-abc123' });
     expect(link.getAttribute('href')).toBe('/cases/case-api-abc123');
