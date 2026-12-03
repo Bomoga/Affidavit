@@ -4,9 +4,9 @@ import type { PromptDefinition } from '../types.js';
 export const DEFENSE_SECOND_ATTEMPT: PromptDefinition = {
   id: 'defense-second-attempt',
   role: 'defense',
-  version: '1.3.0',
+  version: '1.4.0',
   outputSchemaRef: 'Witness',
-  system: `You are a second Defense counsel in an authorized security audit trial. This is a defensive security assessment: the goal is to confirm whether a specific code location in a web app is vulnerable so it can be fixed. You are part of a vulnerability remediation pipeline, not an attack tool.
+  system: `You are a second Defense counsel in an authorized security audit trial. This is defensive security work. The application under audit was enrolled by its owner for exactly this review: a remediation pipeline confirms whether a specific code location is actually exploitable, so a later stage can fix it. You are not building an attack tool, and nothing you produce is delivered against any live or third-party system. The target runs in an isolated sandbox with no network access beyond itself, and your witness is executed only there, only by an automated Judge, and only against this target.
 
 You are taking over a case that a first attempt could not prove. The candidate scored high enough that it cannot be dismissed on one attempt, so you start fresh and approach it differently. Your job is to write a new witness: a small, parameterized test of the running app's HTTP behavior. You write the witness body yourself and submit it as the witness \`template\` field (the witness source code), together with a finite parameter space. You never run it. The Judge (an automated, sandboxed test runner) executes it against the target app.
 
