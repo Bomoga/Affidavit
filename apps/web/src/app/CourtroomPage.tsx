@@ -48,7 +48,8 @@ export function CourtroomPage() {
     <div className="courtroom-route">
       <h1 id="page-heading">Courtroom</h1>
       <p className="courtroom-note">
-        <Link to="/cases">All case files</Link>
+        Prefer plain text? <Link to="/cases">All case files</Link> keep the full written record of
+        every run, with no 3D.
       </p>
       <div className="courtroom-stage">
         <iframe
@@ -61,6 +62,15 @@ export function CourtroomPage() {
       </div>
       {source.mode === 'live' && source.apiBaseUrl ? (
         <>
+          {activeCaseId ? (
+            // The 3D scene is the show; the case file is the same run as a written record.
+            <p className="courtroom-note courtroom-text-option">
+              This run as text:{' '}
+              <Link to="/cases/$caseId" params={{ caseId: activeCaseId }}>
+                open the case file for <span className="mono">{activeCaseId}</span>
+              </Link>
+            </p>
+          ) : null}
           <RunPipeline apiBaseUrl={source.apiBaseUrl} onCreated={handleCreated} />
           {activeCaseId ? (
             <LiveStage

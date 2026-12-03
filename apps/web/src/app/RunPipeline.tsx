@@ -95,7 +95,10 @@ export function RunPipeline({
         <h2 id={`${uid}-heading`}>Run a pipeline</h2>
         <p className="muted">
           Starts a case on the API and the worker: intake, map, arraign, defense, prosecution,
-          remedy, verify and verdict. The case file opens and streams each stage as it happens.
+          remedy, verify and verdict.{' '}
+          {onCreated
+            ? 'The courtroom plays each stage as it happens, and the case file keeps the same run as a text record.'
+            : 'The case file opens and streams each stage as it happens.'}
         </p>
         <form className="run-form" onSubmit={(e) => void onSubmit(e)} noValidate>
           <div className="run-field">
