@@ -435,6 +435,68 @@ describe('buildTerminalView: cost', () => {
     expect(v.tape.find((t) => t.seq === 14)?.tone).toBe('warn');
   });
 
+  it('nets a cost-released against the charge it names, showing spend not the reservation', () => {
+    const reservation = {
+      ...GATE[9],
+      payload: {
+        cost: {
+          stage: 'defense',
+          inputTokens: 100000,
+          outputTokens: 8000,
+          usd: 0.5,
+          wallMs: 0,
+          attempt: 1,
+        },
+        remaining: {
+          remainingInputTokens: 900000,
+          remainingOutputTokens: 92000,
+          remainingUsd: 1.5,
+          exhausted: false,
+        },
+      },
+    } as TrialEvent;
+    const release = {
+      ...GATE[9],
+      actor: 'defense',
+      type: 'cost-released',
+      payload: {
+        cost: {
+          stage: 'defense',
+          inputTokens: 99000,
+          outputTokens: 7900,
+          usd: 0.4845,
+          wallMs: 0,
+          attempt: 1,
+        },
+        remaining: {
+          remainingInputTokens: 900000,
+          remainingOutputTokens: 92000,
+          remainingUsd: 1.5155,
+          exhausted: false,
+        },
+        reservationSeq: 9,
+        reason: 'reservation-unspent',
+      },
+    } as TrialEvent;
+    const events = [...GATE.slice(0, 9), reservation, ...GATE.slice(10), release].map((e, seq) => ({
+      ...e,
+      seq,
+    }));
+    const v = buildTerminalView(events);
+    const row = v.cost.rows.find((r) => r.stage === 'defense' && r.attempt === 1);
+    expect(v.cost.rows).toHaveLength(1);
+    expect(row?.inputTokens).toBe(1000);
+    expect(row?.outputTokens).toBe(100);
+    expect(row?.usd).toBeCloseTo(0.0155, 4);
+    expect(v.cost.total.usd).toBeCloseTo(0.0155, 4);
+    expect(v.cost.remaining).toEqual({
+      inputTokens: 900000,
+      outputTokens: 92000,
+      usd: 1.5155,
+      exhausted: false,
+    });
+  });
+
   it('gives a budget exhaustion a bubble on the cost panel', () => {
     const last = ESCALATED.at(-1);
     if (last?.type !== 'escalated') throw new Error('fixture changed');

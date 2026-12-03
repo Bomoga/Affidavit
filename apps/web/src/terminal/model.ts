@@ -4,6 +4,7 @@ import {
   PromptId,
   TERMINAL_STAGES,
   type Ballot,
+  type BudgetState,
   type Exhibit,
   type ExhibitResult,
   type PatchExhibit,
@@ -281,32 +282,57 @@ function buildVerify(
   return rows;
 }
 
+function budgetRemaining(b: BudgetState): CostView['remaining'] {
+  return {
+    inputTokens: b.remainingInputTokens,
+    outputTokens: b.remainingOutputTokens,
+    usd: b.remainingUsd,
+    exhausted: b.exhausted,
+  };
+}
+
+// The net cost of a stage is its cost-charged events minus its cost-released events (the unspent
+// part of an up-front reservation given back), which is what Verdict.cost reports. A release is
+// subtracted from the row of the cost-charged event it names, field by field, so the table shows
+// what was spent, not what was reserved.
 function buildCost(events: readonly TrialEvent[]): CostView {
   const rows: CostRow[] = [];
+  const rowBySeq = new Map<number, CostRow>();
   const total = { inputTokens: 0, outputTokens: 0, usd: 0, wallMs: 0 };
   let remaining: CostView['remaining'];
   for (const e of events) {
-    if (e.type !== 'cost-charged') continue;
-    const c = e.payload.cost;
-    rows.push({
-      stage: c.stage,
-      attempt: c.attempt,
-      inputTokens: c.inputTokens,
-      outputTokens: c.outputTokens,
-      usd: c.usd,
-      wallMs: c.wallMs,
-    });
-    total.inputTokens += c.inputTokens;
-    total.outputTokens += c.outputTokens;
-    total.usd += c.usd;
-    total.wallMs += c.wallMs;
-    const b = e.payload.remaining;
-    remaining = {
-      inputTokens: b.remainingInputTokens,
-      outputTokens: b.remainingOutputTokens,
-      usd: b.remainingUsd,
-      exhausted: b.exhausted,
-    };
+    if (e.type === 'cost-charged') {
+      const c = e.payload.cost;
+      const row: CostRow = {
+        stage: c.stage,
+        attempt: c.attempt,
+        inputTokens: c.inputTokens,
+        outputTokens: c.outputTokens,
+        usd: c.usd,
+        wallMs: c.wallMs,
+      };
+      rows.push(row);
+      rowBySeq.set(e.seq, row);
+      total.inputTokens += c.inputTokens;
+      total.outputTokens += c.outputTokens;
+      total.usd += c.usd;
+      total.wallMs += c.wallMs;
+      remaining = budgetRemaining(e.payload.remaining);
+    } else if (e.type === 'cost-released') {
+      const r = e.payload.cost;
+      const row = rowBySeq.get(e.payload.reservationSeq);
+      if (row) {
+        row.inputTokens -= r.inputTokens;
+        row.outputTokens -= r.outputTokens;
+        row.usd -= r.usd;
+        row.wallMs -= r.wallMs;
+      }
+      total.inputTokens -= r.inputTokens;
+      total.outputTokens -= r.outputTokens;
+      total.usd -= r.usd;
+      total.wallMs -= r.wallMs;
+      remaining = budgetRemaining(e.payload.remaining);
+    }
   }
   return { rows, total, ...(remaining ? { remaining } : {}) };
 }
