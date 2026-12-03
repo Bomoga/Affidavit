@@ -12,7 +12,7 @@
     />
     <style>
       /* VOICE occasion: a game-like trial, shown to the team as the L3-13 direction
-   IDEA a lit courtroom set where robot agents argue a real case, with a game HUD over it
+   IDEA a lit courtroom set where a cast of Clawds, the pixel-art crab mascot, argue a real case, with a game HUD over it
    PICTURE the full-screen 3D courtroom, each case stage staged as a cinematic shot with its own effect
    COLOUR Affidavit terminal tokens: charcoal, off-white ink, green accent, one hue per agent
    TYPE IBM Plex Mono for HUD and record + Atkinson Hyperlegible Next for dialogue
@@ -725,7 +725,6 @@
           >
             Help<kbd>H</kbd>
           </button>
-
         </div>
       </header>
 
@@ -825,6 +824,8 @@
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/BufferGeometryUtils.js"></script>
+    <script src="courtroom/clawd.js"></script>
+    <script src="courtroom/outfits.js"></script>
     <script>
       {
         const $ = (id) => document.getElementById(id);
@@ -1057,28 +1058,28 @@
             [0, 2.2, -2.6],
           ],
           intake: [
-            [4.2, 2.3, -0.4],
-            [2.4, 1.3, -3],
+            [5.2, 2.8, 1.0],
+            [2.4, 1.2, -3],
           ],
           map: [
             [0.8, 2.8, 1.2],
             [2.4, 1.3, -3],
           ],
           arraign: [
-            [0, 3.4, -0.6],
-            [0, 2.9, -5.6],
+            [0, 4.1, 0.6],
+            [0, 3.2, -5.6],
           ],
           defense: [
-            [0.6, 2.4, 4.6],
-            [-3, 1.6, 0.4],
+            [1.6, 2.9, 6.6],
+            [-3, 1.3, 0.9],
           ],
           prosecution: [
-            [-0.6, 2.4, 5.6],
-            [2, 1.5, 0.6],
+            [-1.4, 2.9, 7.0],
+            [2.4, 1.3, 0.9],
           ],
           remedy: [
-            [-3.9, 2.2, 1.4],
-            [-6.4, 1.3, 0.1],
+            [-2.7, 2.8, 3.6],
+            [-6.2, 1.3, 0.1],
           ],
           verify: [
             [-1.2, 2.7, 0.8],
@@ -1089,16 +1090,16 @@
             [7, 1.5, -0.6],
           ],
           verdict: [
-            [0, 3.5, -1.6],
-            [0, 3.15, -5.8],
+            [0, 4.2, 0.2],
+            [0, 3.4, -5.8],
           ],
           dismissed: [
             [0, 8.6, 11.5],
             [0, 1.4, -3],
           ],
           escalated: [
-            [0, 3.5, 0.4],
-            [0, 3, -5.6],
+            [0, 4.1, 1.0],
+            [0, 3.2, -5.6],
           ],
         };
 
@@ -2536,7 +2537,7 @@
           }
           add(B(0.36, 0.05, 0.2), brass, 0, -0.47, 0, em);
 
-          /* actors registry: humanoid androids */
+          /* actors registry: the Clawd cast (factory in courtroom/clawd.js, wardrobe in courtroom/outfits.js) */
           const actors = {},
             robots = [],
             byId = {};
@@ -2547,580 +2548,44 @@
               pts.map(([r, y]) => new THREE.Vector2(r, y)),
               seg || 20,
             );
-          const g2 = (x, y, cx, cy, sx, sy) =>
-            Math.exp(-(((x - cx) / sx) ** 2) - ((y - cy) / sy) ** 2);
-          const band = (y, a, b) =>
-            y <= a || y >= b ? 0 : Math.sin((Math.PI * (y - a)) / (b - a)) ** 0.6;
-          function makeHead() {
-            let geo = new THREE.SphereGeometry(1, 72, 56);
-            geo.rotateY(-Math.PI / 2);
-            const p = geo.attributes.position,
-              n = p.count,
-              col = new Float32Array(n * 3),
-              v = new THREE.Vector3();
-            for (let i = 0; i < n; i++) {
-              v.fromBufferAttribute(p, i);
-              let x = v.x,
-                y = v.y,
-                z = v.z;
-              const jaw = y < 0 ? Math.min(1, -y / 0.95) : 0;
-              x *= 1 - 0.27 * jaw * jaw;
-              z *= 1 - 0.05 * jaw;
-              let d = 0;
-              if (z < 0 && y > -0.25) d += 0.045 * -z * (1 - Math.max(0, -y));
-              const F = z > 0.15 ? Math.min(1, (z - 0.15) / 0.35) : 0,
-                ax = Math.abs(x);
-              d +=
-                F *
-                (0.06 * g2(ax, y, 0.5, -0.05, 0.16, 0.14) -
-                  0.08 * g2(ax, y, 0.36, 0.14, 0.15, 0.1) +
-                  0.045 * g2(ax, y, 0.33, 0.31, 0.24, 0.07) +
-                  g2(x, 0, 0, 0, 0.075, 1) *
-                    (0.11 * band(y, -0.27, 0.18) + 0.1 * g2(0, y, 0, -0.23, 1, 0.075)) +
-                  0.035 * g2(ax, y, 0.11, -0.29, 0.055, 0.05) +
-                  0.045 * g2(x, y, 0, -0.47, 0.2, 0.05) -
-                  0.03 * g2(x, y, 0, -0.475, 0.22, 0.013) +
-                  0.06 * g2(x, y, 0, -0.82, 0.22, 0.12) -
-                  0.03 * g2(ax, y, 0.6, -0.55, 0.15, 0.2));
-              d -= 0.03 * g2(ax, y, 0.88, 0.28, 0.15, 0.2);
-              const r = 1 + d;
-              p.setXYZ(i, x * r, y * r, z * r);
-              const lip = F * g2(x, y, 0, -0.48, 0.2, 0.06),
-                sock = F * g2(ax, y, 0.36, 0.12, 0.17, 0.12),
-                blush = F * g2(ax, y, 0.48, -0.16, 0.18, 0.15),
-                under = y < -0.85 ? 0.86 : 1;
-              col[i * 3] = (1 - 0.06 * lip) * (1 - 0.15 * sock) * under;
-              col[i * 3 + 1] = (1 - 0.3 * lip) * (1 - 0.17 * sock) * (1 - 0.06 * blush) * under;
-              col[i * 3 + 2] = (1 - 0.27 * lip) * (1 - 0.17 * sock) * (1 - 0.08 * blush) * under;
-            }
-            geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-            geo.deleteAttribute('uv');
-            if (THREE.BufferGeometryUtils && THREE.BufferGeometryUtils.mergeVertices)
-              geo = THREE.BufferGeometryUtils.mergeVertices(geo);
-            geo.computeVertexNormals();
-            return geo;
-          }
-          const HEAD = makeHead();
-          const hairTex = canvasTex(128, 128, (x, w, h) => {
-            x.fillStyle = '#c4c4c4';
-            x.fillRect(0, 0, w, h);
-            for (let i = 0; i < 300; i++) {
-              const dk = rnd() < 0.55;
-              x.strokeStyle = dk
-                ? `rgba(0,0,0,${0.15 + rnd() * 0.25})`
-                : `rgba(255,255,255,${0.1 + rnd() * 0.2})`;
-              x.lineWidth = 0.8;
-              x.beginPath();
-              const sx = rnd() * w;
-              x.moveTo(sx, 0);
-              x.bezierCurveTo(
-                sx + rnd() * 10 - 5,
-                h * 0.3,
-                sx + rnd() * 10 - 5,
-                h * 0.6,
-                sx + rnd() * 14 - 7,
-                h,
-              );
-              x.stroke();
-            }
+          if (!window.AffidavitClawd) throw new Error('courtroom/clawd.js did not load');
+          const clawd = window.AffidavitClawd.createFactory({
+            THREE,
+            scene,
+            add,
+            std,
+            glow,
+            kit,
+            rnd,
+            C,
+            actors,
+            robots,
+            byId,
+            B,
+            fabric,
+            lathe,
+            gearGeo,
+            brass,
+            walnut,
+            jointMat,
+            inst,
           });
-          hairTex.wrapS = hairTex.wrapT = THREE.RepeatWrapping;
-          hairTex.repeat.set(3, 1);
-          function android(id, o) {
-            const col = new THREE.Color(C[id]),
-              g = new THREE.Group();
-            g.position.set(o.x, o.y || 0, o.z);
-            g.rotation.y = o.ry || 0;
-            g.scale.setScalar(o.s || 1);
-            scene.add(g);
-            g.userData.actor = id;
-            const sc = new THREE.Color(o.skin || 0xd9b9a0),
-              skin = std(sc.getHex(), 0.04, 0.5),
-              skinV = std(sc.getHex(), 0.04, 0.5, { vertexColors: true });
-            const suitC = new THREE.Color(o.suit || 0x23262b),
-              suit = fabric(suitC.getHex()),
-              lapel = fabric(suitC.clone().multiplyScalar(0.7).getHex()),
-              pants = fabric(o.pants || suitC.clone().multiplyScalar(0.85).getHex());
-            const shirt = fabric(o.shirt || 0xb9b3a8),
-              shoes = std(0x140e0a, 0.35, 0.3),
-              sole = std(0x060504, 0.1, 0.8),
-              hairM = std(o.hair || 0x1c1410, 0.05, 0.62, { map: hairTex });
-            const acc = std(col.getHex(), 0.25, 0.45, {
-                emissive: col.clone(),
-                emissiveIntensity: 0.05,
-              }),
-              vis = glow(col.clone()),
-              seam = glow(0x111214),
-              eyeW = std(0xeeebe4, 0.05, 0.2),
-              pupil = glow(0x050505),
-              faceSeam = std(sc.clone().multiplyScalar(0.6).getHex(), 0.05, 0.6);
-            const P = (geo, mat, x, y, z, par) => add(geo, mat, x, y, z, par || g);
-            const piv = (par, x, y, z) => {
-              const p = new THREE.Group();
-              p.position.set(x, y, z);
-              par.add(p);
-              return p;
-            };
-            const K = new Map(),
-              Q = (par, geo, mat, x, y, z, rx, ry, rz, sx, sy, sz) => {
-                if (!K.has(par)) K.set(par, kit());
-                K.get(par).add(geo, mat, x, y, z, rx, ry, rz, sx, sy, sz);
-              };
-            const S = (r, w, h) => new THREE.SphereGeometry(r, w || 14, h || 10);
-            /* legs */
-            const legs = [];
-            for (const s of [-1, 1]) {
-              const hip = piv(g, s * 0.1, 0.92, 0);
-              Q(hip, S(0.078), pants, 0, 0, 0);
-              Q(
-                hip,
-                lathe([
-                  [0, -0.44],
-                  [0.068, -0.42],
-                  [0.08, -0.3],
-                  [0.09, -0.12],
-                  [0.085, -0.02],
-                  [0, 0],
-                ]),
-                pants,
-                0,
-                0,
-                0,
-              );
-              Q(hip, B(0.006, 0.4, 0.006), lapel, 0, -0.22, 0.088);
-              const knee = piv(hip, 0, -0.43, 0);
-              Q(knee, S(0.066), pants, 0, 0, 0);
-              Q(
-                knee,
-                lathe([
-                  [0, -0.42],
-                  [0.06, -0.4],
-                  [0.064, -0.28],
-                  [0.072, -0.16],
-                  [0.068, -0.04],
-                  [0, 0],
-                ]),
-                pants,
-                0,
-                0,
-                0,
-              );
-              Q(knee, B(0.006, 0.38, 0.006), lapel, 0, -0.2, 0.07);
-              const ank = piv(knee, 0, -0.42, 0);
-              Q(ank, S(0.04), seam, 0, 0, 0);
-              Q(ank, B(0.092, 0.065, 0.22), shoes, 0, -0.045, 0.04);
-              Q(ank, S(0.05, 14, 10), shoes, 0, -0.05, 0.15, 0, 0, 0, 0.95, 0.65, 1);
-              Q(ank, B(0.1, 0.016, 0.27), sole, 0, -0.083, 0.05);
-              Q(ank, B(0.085, 0.03, 0.06), sole, 0, -0.07, -0.06);
-              legs.push({ hip, knee });
-            }
-            /* torso */
-            Q(g, S(0.15, 18, 12), pants, 0, 0.96, 0, 0, 0, 0, 1.05, 0.62, 0.8);
-            if (!o.noJacket)
-              Q(
-                g,
-                lathe(
-                  [
-                    [0.18, 0],
-                    [0.17, 0.12],
-                    [0.153, 0.24],
-                    [0, 0.25],
-                  ],
-                  24,
-                ),
-                suit,
-                0,
-                0.86,
-                0,
-                0,
-                0,
-                0,
-                1,
-                1,
-                0.8,
-              );
-            Q(
-              g,
-              new THREE.CylinderGeometry(0.11, 0.12, 0.2, 18),
-              suit,
-              0,
-              1.07,
-              0,
-              0,
-              0,
-              0,
-              1,
-              1,
-              0.8,
-            );
-            const chest = P(
-              lathe(
-                [
-                  [0, 0],
-                  [0.13, 0.01],
-                  [0.165, 0.08],
-                  [0.2, 0.2],
-                  [0.205, 0.27],
-                  [0.18, 0.33],
-                  [0.1, 0.37],
-                  [0, 0.38],
-                ],
-                26,
-              ),
-              suit,
-              0,
-              1.15,
-              0,
-            );
-            chest.scale.set(1, 1, 0.68);
-            for (const s of [-1, 1])
-              Q(g, S(0.06, 14, 10), suit, s * 0.1, 1.49, -0.01, 0, 0, s * 0.35, 1.25, 0.45, 0.85);
-            Q(g, B(0.075, 0.18, 0.012), shirt, 0, 1.39, 0.132, -0.12);
-            {
-              const ts = new THREE.Shape();
-              ts.moveTo(-0.011, 0);
-              ts.lineTo(0.011, 0);
-              ts.lineTo(0.02, -0.125);
-              ts.lineTo(0, -0.15);
-              ts.lineTo(-0.02, -0.125);
-              ts.closePath();
-              Q(
-                g,
-                new THREE.ExtrudeGeometry(ts, { depth: 0.006, bevelEnabled: false }),
-                acc,
-                0,
-                1.413,
-                0.136,
-                -0.07,
-              );
-            }
-            Q(g, B(0.03, 0.026, 0.016), acc, 0, 1.425, 0.138);
-            for (const s of [-1, 1]) {
-              Q(g, B(0.042, 0.23, 0.014), lapel, s * 0.056, 1.36, 0.138, -0.08, 0, s * 0.38);
-              Q(g, B(0.03, 0.03, 0.014), lapel, s * 0.078, 1.465, 0.13, 0, 0, s * 0.9);
-              Q(g, B(0.026, 0.04, 0.012), shirt, s * 0.022, 1.505, 0.06, 0, 0, s * 0.7);
-            }
-            Q(g, B(0.05, 0.005, 0.006), lapel, 0.1, 1.405, 0.14);
-            Q(g, new THREE.ConeGeometry(0.016, 0.028, 3), acc, 0.1, 1.418, 0.138, 0, 0, Math.PI);
-            for (const s of [-1, 1]) Q(g, B(0.075, 0.02, 0.01), lapel, s * 0.105, 0.99, 0.128);
-            Q(g, S(0.009, 8, 6), seam, 0, 1.2, 0.142);
-            Q(g, S(0.009, 8, 6), seam, 0, 1.13, 0.14);
-            /* arms and hands */
-            const arms = [];
-            for (const s of [-1, 1]) {
-              const sh = piv(g, s * 0.235, 1.43, 0);
-              Q(sh, S(0.066, 16, 12), suit, 0, 0, 0, 0, 0, 0, 1.05, 0.92, 1);
-              Q(
-                sh,
-                lathe([
-                  [0, -0.29],
-                  [0.05, -0.28],
-                  [0.056, -0.18],
-                  [0.064, -0.06],
-                  [0, 0],
-                ]),
-                suit,
-                0,
-                0,
-                0,
-              );
-              const el = piv(sh, 0, -0.29, 0);
-              Q(el, S(0.052), suit, 0, 0, 0);
-              Q(
-                el,
-                lathe([
-                  [0, -0.24],
-                  [0.05, -0.23],
-                  [0.054, -0.12],
-                  [0.054, -0.03],
-                  [0, 0],
-                ]),
-                suit,
-                0,
-                0,
-                0,
-              );
-              for (const yy of [-0.2, -0.215]) Q(el, S(0.006, 6, 4), seam, s * 0.045, yy, -0.02);
-              Q(el, new THREE.CylinderGeometry(0.042, 0.044, 0.035, 12), shirt, 0, -0.245, 0);
-              const wr = P(new THREE.TorusGeometry(0.032, 0.004, 6, 18), vis, 0, -0.265, 0, el);
-              wr.rotation.x = Math.PI / 2;
-              const hand = piv(el, 0, -0.275, 0);
-              hand.rotation.y = -s * 1.25;
-              Q(hand, S(0.034, 14, 10), skin, 0, -0.042, 0, 0, 0, 0, 1, 1.25, 0.48);
-              Q(
-                hand,
-                new THREE.CylinderGeometry(0.024, 0.028, 0.03, 10),
-                skin,
-                0,
-                -0.005,
-                0,
-                0,
-                0,
-                0,
-                1,
-                1,
-                0.7,
-              );
-              for (let f = 0; f < 4; f++) {
-                const fx = -0.024 + f * 0.016,
-                  len = f === 0 || f === 3 ? 0.022 : 0.026,
-                  c1 = 0.5,
-                  c2 = 1.05,
-                  by = -0.08;
-                Q(hand, S(0.0085, 8, 6), skin, fx, by, 0);
-                const y1 = by - (Math.cos(c1) * len) / 2,
-                  z1 = (-Math.sin(c1) * len) / 2;
-                Q(hand, new THREE.CylinderGeometry(0.0068, 0.0072, len, 8), skin, fx, y1, z1, -c1);
-                const ey = by - Math.cos(c1) * len,
-                  ez = -Math.sin(c1) * len;
-                Q(hand, S(0.0066, 8, 6), skin, fx, ey, ez);
-                Q(
-                  hand,
-                  new THREE.CylinderGeometry(0.0058, 0.0066, len * 0.85, 8),
-                  skin,
-                  fx,
-                  ey - Math.cos(c2) * len * 0.42,
-                  ez - Math.sin(c2) * len * 0.42,
-                  -c2,
-                );
+          /* wardrobe first (a bug there must never blank the scene), then the character's hand-held prop */
+          function dress(id, prop, tone) {
+            return (r, tools) => {
+              /* the set is lit hot and the page has no tone mapping, so pull the crab body down to read as terracotta */
+              for (const m of new Set([].concat(r.chest.material))) {
+                m.color.multiplyScalar(tone || 0.62);
+                m.emissive.multiplyScalar(0.25);
               }
-              Q(
-                hand,
-                new THREE.CylinderGeometry(0.008, 0.009, 0.03, 8),
-                skin,
-                -s * 0.032,
-                -0.032,
-                0.012,
-                0.3,
-                0,
-                s * 0.7,
-              );
-              Q(
-                hand,
-                new THREE.CylinderGeometry(0.0068, 0.0078, 0.024, 8),
-                skin,
-                -s * 0.046,
-                -0.052,
-                0.02,
-                0.5,
-                0,
-                s * 0.35,
-              );
-              sh.rotation.x = -0.12;
-              sh.rotation.z = s * 0.08;
-              el.rotation.x = -0.3;
-              arms.push({ pv: sh, fo: el, hand });
-            }
-            /* neck and head */
-            Q(
-              g,
-              lathe(
-                [
-                  [0, 0],
-                  [0.054, 0],
-                  [0.047, 0.05],
-                  [0.042, 0.12],
-                  [0, 0.12],
-                ],
-                16,
-              ),
-              skin,
-              0,
-              1.5,
-              0,
-            );
-            Q(g, new THREE.TorusGeometry(0.044, 0.004, 6, 18), seam, 0, 1.59, 0, Math.PI / 2);
-            const head = piv(g, 0, 1.6, 0);
-            head.rotation.order = 'YXZ';
-            const fs = o.face || [1, 1, 1],
-              hm = new THREE.Mesh(HEAD, skinV);
-            hm.position.set(0, 0.118, -0.004);
-            hm.scale.set(0.092 * fs[0], 0.112 * fs[1], 0.104 * fs[2]);
-            hm.castShadow = hm.receiveShadow = true;
-            head.add(hm);
-            for (const s of [-1, 1]) {
-              const ex = s * 0.0305,
-                ey = 0.1326,
-                ez = 0.083;
-              Q(head, S(0.0125, 16, 12), eyeW, ex, ey, ez);
-              Q(head, S(0.0068, 14, 10), vis, ex, ey, ez + 0.0115, 0, 0, 0, 1, 1, 0.35);
-              Q(head, S(0.0029, 8, 6), pupil, ex, ey, ez + 0.0127, 0, 0, 0, 1, 1, 0.3);
-              Q(
-                head,
-                new THREE.SphereGeometry(0.0138, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.44),
-                skin,
-                ex,
-                ey + 0.0005,
-                ez,
-                0.32,
-              );
-              Q(
-                head,
-                new THREE.SphereGeometry(
-                  0.0134,
-                  16,
-                  6,
-                  0,
-                  Math.PI * 2,
-                  Math.PI * 0.66,
-                  Math.PI * 0.34,
-                ),
-                skin,
-                ex,
-                ey,
-                ez,
-                -0.25,
-              );
-              Q(head, B(0.022, 0.0018, 0.004), pupil, ex, ey + 0.0085, ez + 0.0105, 0.2);
-              const bc = new THREE.QuadraticBezierCurve3(
-                V(s * 0.012, 0.149, 0.1),
-                V(s * 0.034, 0.158, 0.104),
-                V(s * 0.058, 0.148, 0.088),
-              );
-              Q(head, new THREE.TubeGeometry(bc, 10, 0.0042, 5), hairM, 0, 0, 0);
-              Q(
-                head,
-                S(0.026, 14, 10),
-                skin,
-                s * 0.09,
-                0.116,
-                -0.006,
-                0,
-                s * 0.25,
-                0,
-                0.32,
-                1,
-                0.62,
-              );
-              Q(
-                head,
-                new THREE.TorusGeometry(0.012, 0.004, 6, 12),
-                skin,
-                s * 0.093,
-                0.114,
-                -0.002,
-                0,
-                (s * Math.PI) / 2,
-                0,
-                1,
-                1.5,
-                1,
-              );
-              Q(
-                head,
-                B(0.0015, 0.05, 0.002),
-                faceSeam,
-                s * 0.074,
-                0.072,
-                0.07,
-                0,
-                s * 0.55,
-                s * 0.28,
-              );
-            }
-            const led = P(
-              new THREE.TorusGeometry(0.011, 0.0028, 6, 16),
-              vis,
-              0.088,
-              0.135,
-              0.034,
-              head,
-            );
-            led.rotation.y = Math.PI / 2;
-            if (o.hair !== null) {
-              const hl = o.hairLen || 0.42;
-              Q(
-                head,
-                new THREE.SphereGeometry(1, 40, 24, 0, Math.PI * 2, 0, Math.PI * hl),
-                hairM,
-                0,
-                0.124,
-                -0.016,
-                -0.52,
-                0,
-                0,
-                0.099,
-                0.121,
-                0.114,
-              );
-              Q(
-                head,
-                new THREE.SphereGeometry(
-                  1,
-                  28,
-                  14,
-                  Math.PI * 0.97,
-                  Math.PI * 1.06,
-                  Math.PI * 0.3,
-                  Math.PI * 0.33,
-                ),
-                hairM,
-                0,
-                0.112,
-                -0.016,
-                0,
-                0,
-                0,
-                0.098,
-                0.118,
-                0.112,
-              );
-            } else
-              Q(
-                head,
-                new THREE.TorusGeometry(1, 0.018, 4, 48, Math.PI),
-                seam,
-                0,
-                0.12,
-                -0.004,
-                0,
-                Math.PI / 2,
-                0,
-                0.095,
-                0.117,
-                0.106,
-              );
-            for (const [par, k] of K) inst(k.geos(), 0, 0, 0, 0, null, par);
-            const anchor = piv(g, 0, 2.02, 0);
-            const r = {
-              id,
-              g,
-              acc,
-              vis,
-              col,
-              skin,
-              suit,
-              arms,
-              legs,
-              head,
-              anchor,
-              chest,
-              y0: g.position.y,
-              ph: rnd() * 6,
+              try {
+                const fn = (window.AffidavitClawd.OUTFITS || {})[id];
+                if (typeof fn === 'function') fn(r, tools);
+              } catch (e) {
+                console.warn('outfit failed for ' + id, e);
+              }
+              if (prop) prop(r, tools);
             };
-            if (o.seated) {
-              legs.forEach((l) => {
-                l.hip.rotation.x = -1.45;
-                l.knee.rotation.x = 1.45;
-              });
-              arms.forEach((a) => {
-                a.pv.rotation.x = -0.42;
-                a.fo.rotation.x = -0.9;
-              });
-            }
-            if (o.extra) o.extra(r, P, piv);
-            r.base = arms.map((a) => [a.pv.rotation.x, a.fo.rotation.x]);
-            robots.push(r);
-            byId[id] = r;
-            actors[id] = {
-              mats: [
-                [vis, 'vis', col],
-                [acc, 'acc'],
-              ],
-              anchor,
-              g,
-            };
-            return r;
           }
           /* witness stand */
           add(B(1.5, 0.95, 1.5), walnut, -3, 0.475, -2.9);
@@ -3233,271 +2698,124 @@
           const pewG = pew(4.4);
           for (const z of [5.4, 6.9]) for (const s of [-1, 1]) inst(pewG, s * 3.8, 0, z, 0);
 
-          /* cast */
-          const steno = android('steno', {
+          /* cast: eight Clawds. Props are fitted to the stubby arm nubs (hand frame: +y runs along the nub). */
+          const steno = clawd('steno', {
             x: 2.4,
-            z: -3.2,
+            z: -3.6,
             ry: 0,
-            s: 0.95,
-            skin: 0xe8c3a4,
-            suit: 0x3a3f44,
-            hair: 0x5a3a22,
-            extra: (r, P, piv) => {
-              const hs = P(
-                new THREE.TorusGeometry(0.118, 0.011, 8, 28, Math.PI),
-                r.acc,
-                0,
-                0.12,
-                -0.01,
-                r.head,
-              );
-              const mic = P(
-                new THREE.CylinderGeometry(0.006, 0.006, 0.12, 6),
-                jointMat,
-                -0.08,
-                0.06,
-                0.07,
-                r.head,
-              );
-              mic.rotation.x = 1.2;
-              mic.rotation.z = 0.5;
+            s: 1.5,
+            outfit: dress('steno', (r) => {
               r.arms.forEach((a) => {
-                a.pv.rotation.x = -0.75;
-                a.fo.rotation.x = -1.0;
+                a.pv.rotation.x = -0.6;
+                a.fo.rotation.x = -0.6;
               });
-            },
+            }),
           });
-          const defense = android('defense', {
+          const defense = clawd('defense', {
             x: -3.2,
             z: 2.35,
             ry: 1.0,
-            skin: 0xc49470,
-            suit: 0x1f2a36,
-            hair: 0x1a120c,
-            extra: (r, P) => {
-              const fo = r.arms[0].fo;
+            s: 1.5,
+            outfit: dress('defense', (r, { P }) => {
+              const hand = r.arms[0].hand;
+              const shieldMat = glow(0x5fd68a, {
+                transparent: true,
+                opacity: 0.16,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false,
+                side: THREE.DoubleSide,
+              });
               const sh = P(
-                new THREE.CylinderGeometry(0.22, 0.22, 0.012, 6),
-                glow(0x5fd68a, {
-                  transparent: true,
-                  opacity: 0.28,
-                  blending: THREE.AdditiveBlending,
-                  depthWrite: false,
-                  side: THREE.DoubleSide,
-                }),
+                new THREE.CylinderGeometry(0.19, 0.19, 0.014, 6),
+                shieldMat,
                 0,
-                -0.15,
-                0.075,
-                fo,
+                0.14,
+                0,
+                hand,
               );
-              sh.rotation.x = Math.PI / 2;
               sh.castShadow = false;
-              const fr = P(new THREE.TorusGeometry(0.22, 0.007, 4, 6), r.vis, 0, -0.15, 0.075, fo);
-              fr.rotation.z = Math.PI / 6;
-              r.arms[0].pv.rotation.x = -0.55;
-              r.arms[0].fo.rotation.x = -1.1;
-            },
+              const rimGeo = new THREE.TorusGeometry(0.19, 0.01, 4, 6);
+              rimGeo.rotateZ(Math.PI / 6);
+              rimGeo.rotateX(Math.PI / 2);
+              P(rimGeo, r.vis, 0, 0.14, 0, hand);
+              r.arms[0].pv.rotation.x = -0.7;
+              r.arms[0].fo.rotation.x = -0.7;
+            }),
           });
-          const prosecution = android('prosecution', {
+          const prosecution = clawd('prosecution', {
             x: 3.2,
             z: 2.35,
             ry: -1.0,
-            skin: 0xe6cdb8,
-            suit: 0x1b1d21,
-            hair: 0x0d0b0a,
-            hairLen: 0.4,
-            extra: (r, P) => {
-              P(
-                lathe(
-                  [
-                    [0.27, 0],
-                    [0.25, 0.3],
-                    [0.22, 0.62],
-                    [0.2, 0.9],
-                    [0.18, 1.05],
-                    [0.16, 1.12],
-                  ],
-                  30,
-                ),
-                fabric(0x15181b),
-                0,
-                0.32,
-                0,
-              );
-              P(new THREE.TorusGeometry(0.27, 0.008, 6, 40), r.vis, 0, 0.33, 0).rotation.x =
-                Math.PI / 2;
+            s: 1.5,
+            outfit: dress('prosecution', (r, { P }) => {
               const hand = r.arms[1].hand;
-              const l = P(
-                new THREE.CylinderGeometry(0.011, 0.011, 1.1, 8),
-                jointMat,
-                0,
-                -0.05,
-                0.45,
-                hand,
-              );
-              l.rotation.x = Math.PI / 2;
-              r.tip = P(new THREE.SphereGeometry(0.035, 10, 8), r.vis, 0, -0.05, 1.0, hand);
-              r.arms[1].pv.rotation.x = -0.75;
-              r.arms[1].fo.rotation.x = -0.35;
-            },
+              P(new THREE.CylinderGeometry(0.014, 0.014, 0.8, 8), jointMat, 0, 0.4, 0, hand);
+              r.tip = P(new THREE.SphereGeometry(0.045, 10, 8), r.vis, 0, 0.82, 0, hand);
+              r.arms[1].pv.rotation.x = -0.8;
+              r.arms[1].fo.rotation.x = -0.4;
+            }),
           });
-          const remedy = android('remedy', {
+          const remedy = clawd('remedy', {
             x: -6.5,
             z: 0.35,
             ry: 1.2,
-            skin: 0x7a4e34,
-            suit: 0x43361d,
-            pants: 0x3a2f1b,
-            shirt: 0x50606e,
-            hair: 0x120c08,
-            extra: (r, P) => {
-              P(
-                new THREE.SphereGeometry(0.122, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2),
-                r.acc,
-                0,
-                0.15,
-                -0.008,
-                r.head,
-              );
-              P(new THREE.CylinderGeometry(0.15, 0.15, 0.012, 24), r.acc, 0, 0.15, 0.01, r.head);
-              for (const s of [-1, 1]) {
-                const gg = P(
-                  new THREE.CylinderGeometry(0.026, 0.026, 0.025, 14),
-                  r.vis,
-                  s * 0.035,
-                  0.19,
-                  0.09,
-                  r.head,
-                );
-                gg.rotation.x = 1.2;
-              }
-              P(B(0.24, 0.3, 0.12), r.acc, 0, 1.3, -0.17);
-              P(new THREE.CylinderGeometry(0.004, 0.004, 0.3, 4), jointMat, 0.08, 1.6, -0.17);
-              P(new THREE.TorusGeometry(0.155, 0.02, 8, 28), r.acc, 0, 0.99, 0).rotation.x =
-                Math.PI / 2;
+            s: 1.5,
+            outfit: dress('remedy', (r, { P }) => {
               const hand = r.arms[1].hand;
-              P(B(0.025, 0.26, 0.02), jointMat, 0, -0.15, 0.02, hand);
-              P(
-                new THREE.TorusGeometry(0.04, 0.014, 6, 14, Math.PI * 1.5),
-                r.acc,
-                0,
-                -0.29,
-                0.02,
-                hand,
-              );
+              P(B(0.035, 0.34, 0.03), jointMat, 0, 0.17, 0, hand);
+              P(new THREE.TorusGeometry(0.06, 0.02, 6, 14, Math.PI * 1.5), r.acc, 0, 0.38, 0, hand);
               r.wrench = hand;
-              r.arms[1].pv.rotation.x = -0.5;
-              r.arms[1].fo.rotation.x = -0.8;
-            },
+              r.arms[1].pv.rotation.x = -0.6;
+              r.arms[1].fo.rotation.x = -0.6;
+            }),
           });
-          const jurorBase = { x: 7.18, y: -0.04, ry: -Math.PI / 2, seated: true };
-          const j1 = android(
+          /* jurors sit with the body on the cushion; s = 1 keeps neighbours (1.2 apart) from overlapping */
+          const jurorBase = { x: 7.12, y: 0.83, ry: -Math.PI / 2, seated: true, s: 1 };
+          const j1 = clawd(
             'juror1',
-            Object.assign({ z: -1.8, skin: 0x6e4630, suit: 0x2f4256, hair: null }, jurorBase),
+            Object.assign({ z: -1.8, outfit: dress('juror1') }, jurorBase),
           );
-          const j2 = android(
+          const j2 = clawd(
             'juror2',
-            Object.assign(
-              {
-                z: -0.6,
-                skin: 0xa68469,
-                suit: 0x3a3628,
-                hair: 0x8a6a4a,
-                shirt: 0xc4bfb4,
-                extra: (r, P) => {
-                  P(
-                    B(0.19, 0.034, 0.02),
-                    glow(0xb9a2f5, { transparent: true, opacity: 0.3 }),
-                    0,
-                    0.124,
-                    0.112,
-                    r.head,
-                  );
-                  r.gear = P(gearGeo(0.06, 8, 0.02), r.acc, 0.09, 1.38, 0.13);
-                },
-              },
-              jurorBase,
-            ),
+            Object.assign({ z: -0.6, outfit: dress('juror2') }, jurorBase),
           );
-          const j3 = android(
-            'juror3',
-            Object.assign(
-              { z: 0.6, skin: 0xb08060, suit: 0x1f3a3a, hair: 0x111111, hairLen: 0.36 },
-              jurorBase,
-            ),
-          );
+          const j3 = clawd('juror3', Object.assign({ z: 0.6, outfit: dress('juror3') }, jurorBase));
 
-          /* the Judge: a tall android in a robe, with a clockwork halo */
-          add(B(3.4, 0.8, 1.8), stone, 0, 0.85, -6);
+          /* the Judge: a big Clawd on the bench, with a clockwork halo */
+          /* raised so the big crab clears the front wall (its ledge is at about 2.76) */
+          add(B(3.4, 1.8, 1.8), stone, 0, 1.35, -6);
           inst(throneG, 0, 0.45, -7.25, 0, 2.25);
-          const judge = android('judge', {
+          const judge = clawd('judge', {
             x: 0,
-            y: 1.25,
-            z: -5.95,
-            s: 1.32,
-            skin: 0x6c5c50,
-            suit: 0x0f0d0b,
-            hair: 0xbdb8b0,
-            hairLen: 0.47,
-            extra: (r, P) => {
-              P(
-                lathe(
-                  [
-                    [0.4, 0],
-                    [0.36, 0.35],
-                    [0.3, 0.8],
-                    [0.26, 1.15],
-                    [0.22, 1.38],
-                    [0.12, 1.5],
-                  ],
-                  32,
-                ),
-                fabric(0x0f0d0b),
-                0,
-                0.02,
-                0,
-              );
-              for (const s of [-1, 1])
-                P(B(0.05, 0.55, 0.012), r.acc, s * 0.075, 1.05, 0.262).rotation.x = -0.1;
-              for (const s of [-1, 1]) {
-                const sl = P(
-                  new THREE.CylinderGeometry(0.075, 0.11, 0.22, 16, 1, true),
-                  fabric(0x0f0d0b),
-                  0,
-                  -0.18,
-                  0,
-                  r.arms[s < 0 ? 0 : 1].fo,
-                );
-              }
-              r.arms.forEach((a) => {
-                a.pv.rotation.x = -1.0;
-                a.fo.rotation.x = -0.55;
-              });
-            },
+            y: 2.25,
+            z: -6,
+            s: 1.8,
+            outfit: dress(
+              'judge',
+              (r) => {
+                r.arms.forEach((a) => {
+                  a.pv.rotation.x = -1.0;
+                  a.fo.rotation.x = -0.55;
+                });
+              },
+              0.34,
+            ),
           });
-          const J = judge.g;
-          const halo = add(gearGeo(0.5, 18, 0.05), brass, 0, 1.74, -0.24, J);
-          const gearL = add(gearGeo(0.2, 10, 0.04), brass, -0.6, 1.92, -0.2, J),
-            gearR = add(gearGeo(0.2, 10, 0.04), brass, 0.6, 1.92, -0.2, J);
-          const chestGear = add(gearGeo(0.07, 10, 0.02), brass, 0, 1.36, 0.152, J);
+          const halo = add(gearGeo(0.62, 18, 0.05), brass, 0, 0.25, -0.5, judge.head);
+          const gearL = add(gearGeo(0.2, 10, 0.04), brass, -0.9, 0.62, -0.46, judge.head),
+            gearR = add(gearGeo(0.2, 10, 0.04), brass, 0.9, 0.62, -0.46, judge.head);
+          const chestGear = add(gearGeo(0.08, 10, 0.02), brass, 0, -0.2, 0.31, judge.head);
           const jR = judge.arms[1];
           const gavel = new THREE.Group();
-          gavel.position.set(0, -0.06, 0);
+          gavel.position.set(0, 0, 0);
           jR.hand.add(gavel);
-          add(
-            new THREE.CylinderGeometry(0.014, 0.014, 0.3, 10),
-            walnut,
-            0,
-            0,
-            0.12,
-            gavel,
-          ).rotation.x = Math.PI / 2;
+          add(new THREE.CylinderGeometry(0.018, 0.018, 0.28, 10), walnut, 0, 0.14, 0, gavel);
           const gh = add(
-            new THREE.CylinderGeometry(0.05, 0.05, 0.17, 18),
+            new THREE.CylinderGeometry(0.055, 0.055, 0.2, 18),
             brass,
             0,
+            0.3,
             0,
-            0.27,
             gavel,
           );
           gh.rotation.z = Math.PI / 2;
@@ -3944,8 +3262,10 @@
               f = V(0, 0, 1);
             (byId[id] ? byId[id].head : a.g).getWorldPosition(p);
             if (byId[id]) byId[id].g.getWorldDirection(f);
-            if (id === 'judge') p.y -= 0.2;
-            const dist = id === 'judge' ? 3 : id === 'witness' ? 2.4 : 1.9;
+            const sc = byId[id] ? byId[id].g.scale.x : 1;
+            if (id === 'judge') p.y += 0.3;
+            else if (byId[id]) p.y += 0.12 * sc;
+            const dist = id === 'judge' ? 4.6 : id === 'witness' ? 2.4 : 1.5 + 1.2 * sc;
             wantT.copy(p);
             wantP
               .copy(p)
@@ -4061,12 +3381,12 @@
             for (const r of robots) {
               if (!reduce) {
                 r.g.position.y = r.y0 + Math.sin(t * 1.4 + r.ph) * 0.006;
-                r.chest.scale.y = 1 + Math.sin(t * 1.8 + r.ph) * 0.012;
+                r.chest.scale.y = 1 + Math.sin(t * 1.8 + r.ph) * 0.01;
               }
               let yaw = 0,
                 pitch = 0;
               if (r.id === 'steno' && speakerId !== 'steno' && focusId !== 'steno') {
-                pitch = 0.45;
+                pitch = 0.15;
               } else {
                 if (r.id === focusId) tmpC.copy(cam.position);
                 else if (r === spk) {
@@ -4077,9 +3397,9 @@
                 r.g.worldToLocal(tmpC);
                 const dx = tmpC.x,
                   dz = tmpC.z,
-                  dy = tmpC.y - 1.7;
-                yaw = Math.max(-1.1, Math.min(1.1, Math.atan2(dx, dz)));
-                pitch = Math.max(-0.4, Math.min(0.45, -Math.atan2(dy, Math.hypot(dx, dz))));
+                  dy = tmpC.y - r.dims.eyeY;
+                yaw = Math.max(-0.6, Math.min(0.6, Math.atan2(dx, dz)));
+                pitch = Math.max(-0.15, Math.min(0.15, -Math.atan2(dy, Math.hypot(dx, dz))));
               }
               r.head.rotation.y += (yaw - r.head.rotation.y) * kk;
               r.head.rotation.x += (pitch - r.head.rotation.x) * kk;
@@ -4098,8 +3418,8 @@
             }
             const typing = active.has('steno') ? 1 : 0.2;
             if (!reduce) {
-              steno.arms[0].fo.rotation.x = -1 + Math.sin(t * 24) * 0.12 * typing;
-              steno.arms[1].fo.rotation.x = -1 + Math.sin(t * 24 + 1.9) * 0.12 * typing;
+              steno.arms[0].fo.rotation.x = -0.6 + Math.sin(t * 24) * 0.16 * typing;
+              steno.arms[1].fo.rotation.x = -0.6 + Math.sin(t * 24 + 1.9) * 0.16 * typing;
               paper.position.y = 1.2 + (active.has('steno') ? (t * 0.04) % 0.12 : 0);
             }
             /* exhibit */
@@ -4178,9 +3498,9 @@
               m.visible = cOn;
               if (!cOn) return;
               const a = (i / 12) * Math.PI * 2 + (reduce ? 0 : t * 1.3);
-              const ox = -6.5 + Math.cos(a) * 0.95,
-                oz = 0.35 + Math.sin(a) * 0.95,
-                oy = 1.5 + Math.sin(a * 2 + i) * 0.35;
+              const ox = -6.5 + Math.cos(a) * 1.6,
+                oz = 0.35 + Math.sin(a) * 1.6,
+                oy = 2.1 + Math.sin(a * 2 + i) * 0.35;
               const u = reduce ? 0 : Math.min(1, Math.max(0, (st - 2.4 - i * 0.07) / 0.9));
               const e = u * u * (3 - 2 * u);
               exhibit.getWorldPosition(tmpB);
