@@ -77,6 +77,31 @@ describe('run a pipeline', () => {
     expect(fetched).toEqual([`${BASE}/auth/csrf`, `${BASE}/auth/csrf`]);
   });
 
+  it('keeps the courtroom on screen and offers the same run as a text case file', async () => {
+    create.mockResolvedValue(
+      ApiRoutes.createCase.response.parse({
+        schemaVersion: 1,
+        caseId: 'case-api-abc123',
+        stage: 'intake',
+      }),
+    );
+    const { router, container } = renderApp('/', liveSource());
+    expect(await screen.findByTitle('Affidavit courtroom')).toBeTruthy();
+    // The text record is offered before any run, and the 3D page does not claim to open it.
+    expect(screen.getByRole('link', { name: 'All case files' }).getAttribute('href')).toBe(
+      '/cases',
+    );
+    expect(screen.queryByText(/The case file opens/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Run pipeline' }));
+    const link = await screen.findByRole('link', {
+      name: 'open the case file for case-api-abc123',
+    });
+    expect(link.getAttribute('href')).toBe('/cases/case-api-abc123');
+    expect(router.state.location.pathname).toBe('/');
+    expect(screen.getByTitle('Affidavit courtroom')).toBeTruthy();
+    expect(checkAccessibility(container, APP_CSS)).toEqual([]);
+  });
+
   it("shows the API's refusal and stays on the list", async () => {
     create.mockRejectedValue(new CreateCaseError(400, 'bad-request'));
     const { router } = renderApp('/cases', liveSource());

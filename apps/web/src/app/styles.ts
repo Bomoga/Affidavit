@@ -538,6 +538,7 @@ thead th { font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase
 .login-button { display: inline-block; text-decoration: none; text-align: center; }
 .courtroom-route { display: flex; flex-direction: column; min-height: calc(100vh - 3.5rem); }
 .courtroom-note { margin: 0 0 var(--space-5); }
+.courtroom-text-option { margin-top: var(--space-5); }
 .courtroom-stage { position: relative; flex: 1 1 60vh; min-height: 320px; border: 1px solid var(--color-border); background: var(--color-bg); }
 .courtroom-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
 @media (max-width: 720px) {
