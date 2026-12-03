@@ -15,18 +15,23 @@ import type { VersionHistory } from './versioning.js';
 // 1.3.0 (defense, defense-second-attempt): keeps the 1.2.0 audit framing but restores that the
 // agent writes the witness body itself. Witness.template is witness source code the Judge
 // executes; there is no template catalog, so a template name could never run.
+// 1.4.0 (defense, defense-second-attempt): sharpens the authorization and sandbox framing (owner
+// enrolled the target, isolated no-egress sandbox, witness is a proof-of-vulnerability regression
+// test fed to the remedy stage, not a weapon) to reduce false provider cyber-safety refusals.
 export const VERSION_HISTORY: VersionHistory = {
   defense: {
     '1.0.0': '667ec1f85cdb32fc740b0ec9e3e6dfb74bd43cde34b5c8f07c8864169dcb7d6e',
     '1.1.0': '70b70d2abff59499fda55863b6d42874be1686f177097af87bbdacd76e0de7e1',
     '1.2.0': '4c20e79ca3920f84c96886b8c9eafee27e44413a32dab12fa49bb42604ed8848',
     '1.3.0': '32ff7055f6afb21c2bcfdc3eedee462e6a72124c5b863c048f3809a9db439cfc',
+    '1.4.0': 'cc7af3509522fd1c10b4e619a5f9e88b74fad474f720c2d302cee8fa226405ab',
   },
   'defense-second-attempt': {
     '1.0.0': '8ece14a4b32b55efb07da9f3a684d8682ff0029fd2ca8d221926d3556de2cf63',
     '1.1.0': '3a99d50af06b3a74f17c5de63089001305dd3ef5f823db57e2b47803b97a6e6f',
     '1.2.0': 'c30c77647224fae4d8f69cf1ad675dd94e09d50b6e9e3b519696c4eac4001fa7',
     '1.3.0': '8daa691d782f03e31cfceb144746076494833b09b112e8418103ee52530efe2d',
+    '1.4.0': '9d8b22a6bb9efa92075f5881f3f42f297e5f84ab96092b44e0bbfe2413033d3b',
   },
   prosecution: {
     '1.0.0': '13bb961614bf471822fcfe2f48d5cc6bfd0792affd74f1fc81e9cd83f73ea2e4',
