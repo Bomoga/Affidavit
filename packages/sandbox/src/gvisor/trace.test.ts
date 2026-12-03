@@ -79,6 +79,59 @@ describe('parseTrace: egress', () => {
     expect(egressObserved(t)).toBe(false);
   });
 
+  // gVisor prints sendmsg's destination as a bare pointer and sendmmsg's messages not at all
+  // (captured from runsc release-20261109.0), so a named destination cannot be shown to be local.
+  const sendmsg = (name: string, payload = '"pp"') =>
+    `sendmsg(0x3 socket:[1], 0x7ec18bc21980 {name=${name}, iovecs=0x7edab28a8610 {base=0x7edab264aa80, len=2, ${payload}}, control={0x0 }, flags=0}, 0x0)`;
+
+  it('counts a sendmsg that names a destination, sent or not, without listing an address', () => {
+    const t = parse(
+      exit(sendmsg('0x7ec18bc21f20, namelen=16'), ENETUNREACH),
+      // As gVisor prints one that succeeded: no payload, control_len.
+      exit(
+        'sendmsg(0x3 socket:[2], 0x7ec18bc21980 {name=0x7ec18bc21f20, namelen=16, iovecs=0x7edab28a8610 {base=0x7edab264aa80, len=2}, control=0x0, control_len=0, flags=0}, 0x0)',
+        '2 (0x2)',
+      ),
+      exit(sendmsg('0x7ec18bc21f20, namelen=28'), ENETUNREACH),
+    );
+    expect(t.egressAttempts).toBe(3);
+    expect(t.egress).toEqual([]);
+    expect(t.tampered).toBe(false);
+  });
+
+  it('counts every sendmmsg', () => {
+    const t = parse(
+      exit('sendmmsg(0x3 socket:[6], 0x7ecee3cb5c70, 0x1, 0x0)', ENETUNREACH),
+      exit('sendmmsg(0x3 socket:[7], 0x7ecee3cb5c70, 0x2, 0x0)', '2 (0x2)'),
+    );
+    expect(t.egressAttempts).toBe(2);
+  });
+
+  it('ignores a sendmsg that names no destination (connected sockets and socket pairs)', () => {
+    const t = parse(
+      exit(
+        'sendmsg(0x4 socket:[10], 0x7ec724dff800 {name=0x0, namelen=0, iovecs=0x7ecee3e3c6b0 {base=0x7ecee3bdaab0, len=2}, control=0x0, control_len=0, flags=0}, 0x0)',
+        '2 (0x2)',
+      ),
+    );
+    expect(t.egressAttempts).toBe(0);
+  });
+
+  it('is not fooled by a sendmsg payload that looks like a local or absent destination', () => {
+    const t = parse(
+      exit(
+        sendmsg(
+          '0x7ec18bc21f20, namelen=16',
+          String.raw`"\"}, {Family: AF_INET, Addr: 127.0.0.1, Port: 1} {name=0x0, namelen=0, "`,
+        ),
+        ENETUNREACH,
+      ),
+      // A message header gVisor could not render as expected is counted too.
+      exit('sendmsg(0x3 socket:[1], 0x7ec18bc21980, 0x0)', '2 (0x2)'),
+    );
+    expect(t.egressAttempts).toBe(2);
+  });
+
   it('ignores loopback and unix sockets', () => {
     const t = parse(
       exit(connect('AF_INET', '127.0.0.1'), OK),

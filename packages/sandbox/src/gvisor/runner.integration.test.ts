@@ -84,6 +84,22 @@ describe.runIf(onSandboxHost)('gVisor runner on a sandbox host', { timeout: 120_
     expect(r.observations.deniedWrites).toBeGreaterThan(0);
   });
 
+  // Node sends UDP with sendmsg, whose destination gVisor does not print. No TCP connect here, so
+  // nothing else can make the run count.
+  it.each(['1.1.1.1', '127.0.0.11'])('records a UDP-only send to %s', async (host) => {
+    const r = await new GvisorRunner().run({
+      script: `
+        import dgram from 'node:dgram';
+        const s = dgram.createSocket('udp4');
+        await new Promise((done) => s.send('x', 53, '${host}', done));
+        s.close();
+      `,
+      args: {},
+      timeoutMs: 30_000,
+    });
+    expect(r.observations.egressAttempts).toBeGreaterThan(0);
+  });
+
   it('refuses to judge a run whose process renamed itself to hide a connect', async () => {
     const before = readdirSync(DEFAULT_TRACE_ROOT).length;
     await expect(
