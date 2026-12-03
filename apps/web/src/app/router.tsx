@@ -13,6 +13,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { CaseListPage, CasePage, LoginPage, NotFoundPage } from './pages.js';
 import { CourtroomPage } from './CourtroomPage.js';
+import { SAFE_CASE_ID } from '../model/liveStream.js';
 import { SourceProvider, useSourceConfig, type SourceConfig } from './source.js';
 import { apiCredentials, apiUrl } from '../model/apiUrl.js';
 import { AUTH_POPUP_NAME, useAuthGate } from './authGate.js';
@@ -116,6 +117,9 @@ function Layout() {
         <div className="header-inner">
           <p className="brand">Affidavit</p>
           <nav aria-label="Primary">
+            <Link to="/" activeOptions={{ exact: true }}>
+              Courtroom
+            </Link>
             <Link to="/cases">Case files</Link>
             {gate === 'ok' ? (
               <button type="button" onClick={() => void handleSignOut()} className="nav-button">
@@ -155,6 +159,12 @@ const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
   component: CourtroomPage,
+  // ?case=<id> asks the courtroom to replay that case. The id goes into a URL path later, so
+  // anything outside the safe set is dropped here.
+  validateSearch: (search: Record<string, unknown>): { case?: string } => {
+    const id = search['case'];
+    return typeof id === 'string' && SAFE_CASE_ID.test(id) ? { case: id } : {};
+  },
 });
 const caseListRoute = createRoute({
   getParentRoute: () => rootRoute,

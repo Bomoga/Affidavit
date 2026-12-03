@@ -146,4 +146,44 @@ describe('run a pipeline', () => {
     expect(link.getAttribute('href')).toBe('/cases/case-api-abc123');
     expect(within(table).getByText('2026-11-28 15:00:00 UTC')).toBeTruthy();
   });
+
+  it('offers the way back to the 3D courtroom from the runs list and from a case file', async () => {
+    window.localStorage.setItem(
+      RUNS_KEY,
+      JSON.stringify([
+        {
+          caseId: 'case-api-abc123',
+          repoUrl: 'https://github.com/OWASP/NodeGoat',
+          startedAt: '2026-11-28T15:00:00.000Z',
+        },
+      ]),
+    );
+    const { router } = renderApp('/cases', liveSource());
+    const nav = await screen.findByRole('navigation', { name: 'Primary' });
+    expect(within(nav).getByRole('link', { name: 'Courtroom' }).getAttribute('href')).toBe('/');
+    const watch = await screen.findByRole('link', {
+      name: 'Watch case-api-abc123 in the 3D courtroom',
+    });
+    expect(watch.getAttribute('href')).toBe('/?case=case-api-abc123');
+    fireEvent.click(watch);
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    expect(router.state.location.search).toEqual({ case: 'case-api-abc123' });
+    expect(await screen.findByTitle('Affidavit courtroom')).toBeTruthy();
+    // The courtroom names the case it is showing and still offers its text record.
+    const text = await screen.findByRole('link', {
+      name: 'open the case file for case-api-abc123',
+    });
+    fireEvent.click(text);
+    await waitFor(() => expect(router.state.location.pathname).toBe('/cases/case-api-abc123'));
+    const back = await screen.findByRole('link', { name: 'Watch this case in the 3D courtroom' });
+    expect(back.getAttribute('href')).toBe('/?case=case-api-abc123');
+  });
+
+  it('ignores a case id in the address that is not a safe id', async () => {
+    renderApp('/?case=..%2F..%2Fetc', liveSource());
+    expect(await screen.findByTitle('Affidavit courtroom')).toBeTruthy();
+    // The route drops the unsafe value, so the page puts no case on stage and builds no link.
+    expect(screen.queryByText(/This run as text/)).toBeNull();
+    expect(screen.queryByRole('link', { name: /open the case file/ })).toBeNull();
+  });
 });

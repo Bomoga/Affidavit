@@ -157,6 +157,7 @@ export function RunPipeline({
                   <th scope="col">Case</th>
                   <th scope="col">Repository</th>
                   <th scope="col">Started</th>
+                  <th scope="col">Watch</th>
                 </tr>
               </thead>
               <tbody>
@@ -169,6 +170,15 @@ export function RunPipeline({
                     </th>
                     <td className="mono run-repo">{run.repoUrl}</td>
                     <td className="mono">{startedLabel(run.startedAt)}</td>
+                    <td>
+                      <Link
+                        to="/"
+                        search={{ case: run.caseId }}
+                        aria-label={`Watch ${run.caseId} in the 3D courtroom`}
+                      >
+                        3D courtroom
+                      </Link>
+                    </td>
                   </tr>
                 ))}
               </tbody>
