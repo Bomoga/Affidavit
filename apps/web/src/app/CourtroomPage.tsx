@@ -1,10 +1,10 @@
-import { Link } from '@tanstack/react-router';
+import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { ConnectionStatus } from './CaseFile.js';
 import { RunPipeline } from './RunPipeline.js';
 import { useSourceConfig, useTrialStream } from './source.js';
 import { courtroomStages } from '../model/courtroomStages.js';
-import type { BackoffPolicy, StreamTransport } from '../model/liveStream.js';
+import { SAFE_CASE_ID, type BackoffPolicy, type StreamTransport } from '../model/liveStream.js';
 
 // The 3D courtroom is the app's home page. It is a standalone page in /public so it can load its
 // own three.js build and run its own scene loop outside the React bundle. This route frames it
@@ -15,10 +15,20 @@ import type { BackoffPolicy, StreamTransport } from '../model/liveStream.js';
 // the API; when it starts, the case's live event stream drives the 3D scene: each stage-entered
 // event from the API advances the courtroom to that stage, so the user watches the trial unfold
 // in real time. The case file page (/cases/:id) stays available for the detailed terminal view.
+const homeApi = getRouteApi('/');
+
 export function CourtroomPage() {
   const source = useSourceConfig();
+  const navigate = useNavigate();
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  const [activeCaseId, setActiveCaseId] = useState<string | null>(null);
+  // The case on stage lives in the address (?case=<id>), so a case file or the recent runs table
+  // can send the user back here to watch that case in 3D, and a reload keeps it.
+  // The id is checked again here: the router merges the raw query into what the route validated,
+  // so an unsafe value can still arrive, and this id goes into a URL path.
+  const requested = homeApi.useSearch().case;
+  const activeCaseId = requested && SAFE_CASE_ID.test(requested) ? requested : null;
+  // Messages posted before the courtroom page has loaded are lost, so the live stage waits for it.
+  const [frameReady, setFrameReady] = useState(false);
 
   useEffect(() => {
     document.title = 'Courtroom - Affidavit';
@@ -37,7 +47,7 @@ export function CourtroomPage() {
 
   // When a case is created, tell the courtroom to show the intake stage with the case label.
   function handleCreated(caseId: string) {
-    setActiveCaseId(caseId);
+    void navigate({ to: '/', search: { case: caseId }, replace: true });
     iframeRef.current?.contentWindow?.postMessage(
       { type: 'affidavit-courtroom', action: 'stage', stage: 'intake', caseId },
       '*',
@@ -58,6 +68,7 @@ export function CourtroomPage() {
           title="Affidavit courtroom"
           className="courtroom-frame"
           allow="fullscreen; autoplay"
+          onLoad={() => setFrameReady(true)}
         />
       </div>
       {source.mode === 'live' && source.apiBaseUrl ? (
@@ -72,8 +83,9 @@ export function CourtroomPage() {
             </p>
           ) : null}
           <RunPipeline apiBaseUrl={source.apiBaseUrl} onCreated={handleCreated} />
-          {activeCaseId ? (
+          {activeCaseId && frameReady ? (
             <LiveStage
+              key={activeCaseId}
               caseId={activeCaseId}
               transport={source.transport}
               backoff={source.backoff}
@@ -139,7 +151,7 @@ function LiveStage({
       const stage = stageEvents[i];
       if (!stage) return;
       iframeRef.current?.contentWindow?.postMessage(
-        { type: 'affidavit-courtroom', action: 'stage', stage },
+        { type: 'affidavit-courtroom', action: 'stage', stage, caseId },
         '*',
       );
       forwardedIndexRef.current = i + 1;
@@ -153,7 +165,7 @@ function LiveStage({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [snapshot.events, iframeRef]);
+  }, [snapshot.events, iframeRef, caseId]);
 
   const status = snapshot.status;
   if (status === 'not-found' || status === 'unauthenticated') return null;

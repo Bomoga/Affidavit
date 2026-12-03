@@ -18,17 +18,32 @@ import { useSourceConfig, useTrialStream } from './source.js';
 
 const caseApi = getRouteApi('/cases/$caseId');
 
-/** Where this case sits: the docket is one link away, and the case id is the current page. */
-function CaseCrumbs({ caseId }: { caseId: string }) {
+/**
+ * Where this case sits: the docket is one link away, and the case id is the current page. The
+ * 3D courtroom is the primary view, so every case file also offers the way back to it. A live
+ * case replays there; the recorded demo cases have no stream to replay, so they open the room.
+ */
+function CaseCrumbs({ caseId, replay = false }: { caseId: string; replay?: boolean }) {
   return (
-    <nav className="crumbs" aria-label="Breadcrumb">
-      <ol>
-        <li>
-          <Link to="/cases">Case files</Link>
-        </li>
-        <li aria-current="page">{caseId}</li>
-      </ol>
-    </nav>
+    <>
+      <nav className="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li>
+            <Link to="/cases">Case files</Link>
+          </li>
+          <li aria-current="page">{caseId}</li>
+        </ol>
+      </nav>
+      <p className="view-switch">
+        {replay ? (
+          <Link to="/" search={{ case: caseId }}>
+            Watch this case in the 3D courtroom
+          </Link>
+        ) : (
+          <Link to="/">Open the 3D courtroom</Link>
+        )}
+      </p>
+    </>
   );
 }
 
@@ -121,7 +136,7 @@ function LiveCasePage({
   if (snapshot.status === 'unauthenticated') return <LoginPage />;
   return (
     <>
-      <CaseCrumbs caseId={caseId} />
+      <CaseCrumbs caseId={caseId} replay />
       <CaseFile
         view={view}
         slug={caseId}
