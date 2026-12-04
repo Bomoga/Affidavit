@@ -3,6 +3,7 @@ import { type RefObject, useEffect, useRef, useState } from 'react';
 import { ConnectionStatus } from './CaseFile.js';
 import { RunPipeline } from './RunPipeline.js';
 import { useSourceConfig, useTrialStream } from './source.js';
+import { courtroomDetails } from '../model/courtroomDetails.js';
 import { courtroomStages } from '../model/courtroomStages.js';
 import { SAFE_CASE_ID, type BackoffPolicy, type StreamTransport } from '../model/liveStream.js';
 
@@ -165,6 +166,25 @@ function LiveStage({
       cancelled = true;
       clearTimeout(timer);
     };
+  }, [snapshot.events, iframeRef, caseId]);
+
+  // The courtroom's Details popup shows the technical record of each stage. Send it what this
+  // run's record holds so far (exhibit ids, Judge results, ballots, the closing record); the
+  // popup keeps its sample value, tagged as sample data, for every field the stream does not
+  // carry. It is sent whole on every change, ahead of the paced stages above, so the detail for
+  // a stage is already there when the scene reaches it.
+  useEffect(() => {
+    if (snapshot.events.length === 0) return;
+    iframeRef.current?.contentWindow?.postMessage(
+      {
+        type: 'affidavit-courtroom',
+        action: 'details',
+        caseId,
+        details: courtroomDetails(snapshot.events),
+      },
+      // The courtroom page is served by this app, so the record goes to this origin only.
+      window.location.origin,
+    );
   }, [snapshot.events, iframeRef, caseId]);
 
   const status = snapshot.status;
