@@ -146,6 +146,12 @@
       /* arms */
       const half = ARM_LEN / 2,
         armY = H * 0.02;
+      /* octagonal prism along local x. Its flats stay inside both the nub's side faces (0.095)
+         and the forearm tip (0.09 from the elbow) at any bend, so it never shows past the nub */
+      const knR = (Math.min(ARM_T / 2, half) - 0.002) / Math.cos(Math.PI / 8);
+      const elbowGeo = new THREE.CylinderGeometry(knR, knR, ARM_T - 0.002, 8);
+      elbowGeo.rotateY(Math.PI / 8);
+      elbowGeo.rotateZ(Math.PI / 2);
       const arms = [-1, 1].map((side, i) => {
         const root = pivot(head, side * (W / 2), armY, 0);
         root.quaternion.copy(holderQ[i]);
@@ -155,13 +161,19 @@
         /* inner half starts inside the body so a swung nub never opens a gap at the shoulder */
         P(B(ARM_T, half + 0.07, ARM_T), skinBody, 0, (half - 0.06) / 2, 0, pv);
         P(B(ARM_T, half + 0.01, ARM_T), skinBody, 0, (half - 0.01) / 2, 0, fo);
+        /* elbow knuckle on the fo axis: the two nub halves overlap by only 0.015, so a bend opened a
+           wedge on the outside of the elbow; a prism about the swing axis fills it to within 0.007 */
+        P(elbowGeo, skinBody, 0, half, 0, pv);
         return { root, pv, fo, hand };
       });
 
-      /* legs on the root: two left, two right, a gap in the middle */
+      /* legs on the root: two left, two right, a gap in the middle. The body hangs off rig.head,
+         which bobs (up to about 0.03) and rolls (about 0.05 rad, 0.025 at the outer legs), so each
+         leg runs LEG_TUCK up inside the body to keep the hip seam closed; the hip pivot is unchanged. */
+      const LEG_TUCK = 0.07;
       const legs = [-0.4, -0.15, 0.15, 0.4].map((x) => {
         const hip = pivot(g, x, seated ? baseY + 0.02 : LEG_H, seated ? D / 2 - 0.12 : 0);
-        P(B(LEG_W, LEG_H, LEG_D), skinUnder, 0, -LEG_H / 2, 0, hip);
+        P(B(LEG_W, LEG_H + LEG_TUCK, LEG_D), skinUnder, 0, (LEG_TUCK - LEG_H) / 2, 0, hip);
         if (seated) {
           hip.rotation.x = -1.2;
           hip.scale.y = 0.9;
