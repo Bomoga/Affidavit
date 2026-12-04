@@ -87,8 +87,9 @@ describe('run a pipeline', () => {
     );
     const { router, container } = renderApp('/', liveSource());
     expect(await screen.findByTitle('Affidavit courtroom')).toBeTruthy();
-    // The text record is offered before any run, and the 3D page does not claim to open it.
-    expect(screen.getByRole('link', { name: 'All case files' }).getAttribute('href')).toBe(
+    // The text record is reachable before any run, and the 3D page does not claim to open it.
+    const primary = screen.getByRole('navigation', { name: 'Primary' });
+    expect(within(primary).getByRole('link', { name: 'Case files' }).getAttribute('href')).toBe(
       '/cases',
     );
     expect(screen.queryByText(/The case file opens/)).toBeNull();

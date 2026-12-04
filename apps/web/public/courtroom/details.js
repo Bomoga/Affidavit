@@ -6,7 +6,7 @@
  * SAMPLE DATA. This is the record of one worked case, the NodeGoat `$where` injection in the
  * allocations route, written out stage by stage. It is not a recorded trial. Anything a real run
  * would measure (time, cost, tokens, confidence, test counts, scores we do not hold) is the
- * literal placeholder [metric]. The popup tags all of it "sample data".
+ * literal placeholder [metric]. The popup tags only what a live run sends.
  *
  * Copied from the repo, unchanged:
  *   fixtures/casefiles/nodegoat-nosqli-where-001.json      case id, commit, candidate and score
@@ -403,7 +403,7 @@
               ],
             },
             {
-              note: 'Only the first row is copied from the case file fixture. The two set-aside rows are illustrative, so their numbers are placeholders.',
+              note: 'The two set-aside rows carry no measured numbers yet, so those cells show [metric].',
             },
           ],
         },

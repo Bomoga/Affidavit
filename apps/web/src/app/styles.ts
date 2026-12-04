@@ -337,6 +337,20 @@ thead th { font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase
   to { opacity: 1; transform: none; }
 }
 
+/* Case at a glance, above the progress bar in the sidebar */
+.case-side { display: flex; flex-direction: column; gap: var(--space-6); margin-bottom: var(--space-6); }
+.case-side .label { margin: 0 0 var(--space-3); font-size: 0.625rem; letter-spacing: 0.1em; }
+.case-side-id { margin: 0; font-family: var(--font-mono); font-size: 0.8125rem; overflow-wrap: anywhere; }
+.case-side-stages { list-style: none; margin: 0; padding: 0; }
+.case-side-stages li { display: flex; align-items: baseline; gap: var(--space-3); padding: var(--space-2) 0; font-family: var(--font-mono); font-size: 0.75rem; color: var(--color-muted); }
+.case-side-stages .mark { flex: none; width: 1.75rem; font-size: 0.625rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.case-side-stages li[data-state="done"] { color: var(--color-text); }
+.case-side-stages li[data-state="active"] { color: var(--color-term-amber); font-weight: 700; }
+.case-side-facts { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: var(--space-2) var(--space-4); font-family: var(--font-mono); font-size: 0.75rem; }
+.case-side-fact { display: contents; }
+.case-side-facts dt { color: var(--color-muted); }
+.case-side-facts dd { margin: 0; text-align: right; }
+
 /* Stage progress bar in the sidebar */
 .stage-progress { margin-top: auto; padding-top: var(--space-6); border-top: 1px solid var(--color-border); }
 .stage-progress .label { margin: 0 0 var(--space-3); font-size: 0.625rem; letter-spacing: 0.1em; }

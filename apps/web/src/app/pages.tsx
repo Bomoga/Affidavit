@@ -19,9 +19,9 @@ import { useSourceConfig, useTrialStream } from './source.js';
 const caseApi = getRouteApi('/cases/$caseId');
 
 /**
- * Where this case sits: the docket is one link away, and the case id is the current page. The
- * 3D courtroom is the primary view, so every case file also offers the way back to it. A live
- * case replays there; the recorded demo cases have no stream to replay, so they open the room.
+ * Where this case sits: the docket is one link away, and the case id is the current page. A live
+ * case can replay in the 3D courtroom, so it also offers the way back there; a recorded case has
+ * no stream to replay and the primary navigation already leads to the room.
  */
 function CaseCrumbs({ caseId, replay = false }: { caseId: string; replay?: boolean }) {
   return (
@@ -34,15 +34,13 @@ function CaseCrumbs({ caseId, replay = false }: { caseId: string; replay?: boole
           <li aria-current="page">{caseId}</li>
         </ol>
       </nav>
-      <p className="view-switch">
-        {replay ? (
+      {replay ? (
+        <p className="view-switch">
           <Link to="/" search={{ case: caseId }}>
             Watch this case in the 3D courtroom
           </Link>
-        ) : (
-          <Link to="/">Open the 3D courtroom</Link>
-        )}
-      </p>
+        </p>
+      ) : null}
     </>
   );
 }

@@ -2,7 +2,7 @@ import type { Exhibit, TrialEvent } from '@affidavit/contracts';
 import { useId, useState, type ReactNode } from 'react';
 import type { CaseView, DocketEntry, ExhibitView } from '../model/caseView.js';
 import { TerminalWithScrubber, type TerminalBriefProps } from '../terminal/Terminal.js';
-import { StageProgress } from './StageProgress.js';
+import { CaseSidebar, StageProgress } from './StageProgress.js';
 import { PaneTabs, SplitLayout } from './SplitLayout.js';
 import { REVIEW_REASON, RULE_TEXT, STATUS_STAMP } from './status.js';
 
@@ -334,7 +334,12 @@ export function CaseFile({
     </>
   );
 
-  const sidebar = <StageProgress view={view} />;
+  const sidebar = (
+    <>
+      <CaseSidebar view={view} slug={slug ?? view.caseId} />
+      <StageProgress view={view} />
+    </>
+  );
 
   // With the recorded events the dense terminal is the whole top of the page. Its own title is the
   // h1, and what used to sit above it (headline, summary, review notes) is its Brief panel.

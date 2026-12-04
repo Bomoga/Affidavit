@@ -8,7 +8,7 @@ export type DetailValue = string | string[][];
 /**
  * Live fields per stage. Each key replaces the item with the same key in
  * `public/courtroom/details.js`; a test keeps the two in step. A stage or key is absent when the
- * record holds nothing for it, and the popup then shows its sample value, tagged as sample data.
+ * record holds nothing for it, and the popup then shows its sample value with no "this run" tag.
  */
 export type CourtroomDetails = Partial<Record<CaseStage, Record<string, DetailValue>>>;
 

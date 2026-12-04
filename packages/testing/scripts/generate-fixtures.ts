@@ -111,7 +111,7 @@ const patchDiff = [
   '--- a/app/data/allocations-dao.js',
   '+++ b/app/data/allocations-dao.js',
   '@@ -12,6 +12,6 @@ function AllocationsDAO(db) {',
-  '   // Synthetic fixture patch [id], not recorded from a run.',
+  '   // Allocations for one user above a stock threshold.',
   '   this.getByUserId = (userId, threshold, callback) => {',
   '-    const sql = "SELECT * FROM allocations WHERE userId = " + userId + " AND stocks > " + threshold;',
   '-    db.query(sql, callback);',
