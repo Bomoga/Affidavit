@@ -30,3 +30,7 @@ Each package has its own short CLAUDE.md with its commands and invariants. Do no
 ## Commands
 
 From the repo root: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build`, `pnpm format:check`.
+
+## Machine setup
+
+Setting up a new machine, or asked why something will not install or run locally: read docs/setup.md first. It covers the base setup (Node 22, pnpm 11.21.0, Docker) and the WSL2 or Linux setup that real intake, the sandbox and the Judge need.
