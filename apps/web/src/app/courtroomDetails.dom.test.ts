@@ -59,7 +59,11 @@ describe('courtroom details popup behaviour', () => {
     expect(selectedTab()).toBe('Summary');
     expect(document.activeElement).toBe(tabs()[0]);
     expect($('detBody').getAttribute('aria-labelledby')).toBe(tabs()[0]?.id);
-    expect($('detSrc').textContent).toBe('sample data');
+    // With no live run attached the popup carries no source tags.
+    expect($('detSrc').hidden).toBe(true);
+    expect($('detSrc').textContent).toBe('');
+    expect($('detailsPanel').querySelectorAll('.srctag:not([hidden])')).toHaveLength(0);
+    expect($('detailsPanel').textContent).not.toMatch(/sample|worked example/i);
     expect($('detBody').textContent).toContain('admitted (differential)');
   });
 
@@ -167,8 +171,9 @@ describe('courtroom details popup behaviour', () => {
     stage('defense');
     expect(isOpen()).toBe(true);
     const body = $('detBody');
-    expect($('detSrc').textContent).toBe('this run + sample data');
+    expect($('detSrc').hidden).toBe(true);
     expect($('detSub').textContent).toContain('case-live-1');
+    expect($('detSub').textContent).toContain('Values sent by this run are tagged.');
     expect(body.textContent).toContain(hostile);
     expect($('detailsPanel').querySelector('img')).toBeNull();
     expect((window as unknown as { __pwned?: number }).__pwned).toBeUndefined();
@@ -176,18 +181,18 @@ describe('courtroom details popup behaviour', () => {
     expect(body.textContent).not.toContain('admitted (differential)');
     expect(body.textContent).not.toContain('ignored');
     const tags = [...body.querySelectorAll('.srctag')].map((t) => t.textContent);
-    expect(tags).toContain('this run');
-    expect(tags).toContain('sample data');
-    // The witness code is not in the event stream, so it stays sample data and says so.
+    // Only what the run sent is tagged; nothing on the page is called a sample.
+    expect(tags.length).toBeGreaterThan(0);
+    expect(tags.every((t) => t === 'this run')).toBe(true);
+    // The witness code is not in the event stream, so it carries no "this run" tag.
     tabs()[1]!.click();
-    expect([...body.querySelectorAll('.srctag')].map((t) => t.textContent)).toEqual([
-      'sample data',
-      'sample data',
-    ]);
-    // A stage the run sent nothing for is the sample record, and the header says so.
+    expect(body.querySelectorAll('.srctag')).toHaveLength(0);
+    // A stage the run sent nothing for says so, and tags nothing.
     stage('map');
-    expect($('detSrc').textContent).toBe('sample data');
+    expect($('detSrc').hidden).toBe(true);
+    expect(body.querySelectorAll('.srctag')).toHaveLength(0);
     expect($('detSub').textContent).toContain('Nothing from case case-live-1');
+    expect($('detailsPanel').textContent).not.toMatch(/sample|worked example/i);
   });
 
   it('ignores details that do not come from the embedding app', () => {
@@ -209,6 +214,6 @@ describe('courtroom details popup behaviour', () => {
     tabs()[0]!.click();
     expect($('detBody').textContent).not.toContain('exhibit-witness-009');
     expect($('detSub').textContent).toContain('case-live-2');
-    expect($('detSrc').textContent).toBe('sample data');
+    expect($('detBody').querySelectorAll('.srctag')).toHaveLength(0);
   });
 });

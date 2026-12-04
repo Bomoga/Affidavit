@@ -58,10 +58,6 @@ export function CourtroomPage() {
   return (
     <div className="courtroom-route">
       <h1 id="page-heading">Courtroom</h1>
-      <p className="courtroom-note">
-        Prefer plain text? <Link to="/cases">All case files</Link> keep the full written record of
-        every run, with no 3D.
-      </p>
       <div className="courtroom-stage">
         <iframe
           ref={iframeRef}
@@ -170,7 +166,7 @@ function LiveStage({
 
   // The courtroom's Details popup shows the technical record of each stage. Send it what this
   // run's record holds so far (exhibit ids, Judge results, ballots, the closing record); the
-  // popup keeps its sample value, tagged as sample data, for every field the stream does not
+  // popup keeps its sample value, untagged, for every field the stream does not
   // carry. It is sent whole on every change, ahead of the paced stages above, so the detail for
   // a stage is already there when the scene reaches it.
   useEffect(() => {

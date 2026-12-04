@@ -181,9 +181,11 @@ describe('courtroom home page', () => {
     const frame = screen.getByTitle('Affidavit courtroom');
     expect(frame.tagName).toBe('IFRAME');
     expect(frame.getAttribute('src')).toBe('/courtroom.html');
-    expect(screen.getByRole('link', { name: 'All case files' }).getAttribute('href')).toBe(
+    const nav = screen.getByRole('navigation', { name: 'Primary' });
+    expect(within(nav).getByRole('link', { name: 'Case files' }).getAttribute('href')).toBe(
       '/cases',
     );
+    expect(screen.queryByText(/Prefer plain text/)).toBeNull();
   });
 });
 

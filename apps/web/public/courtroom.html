@@ -1849,8 +1849,9 @@
         /* ---------- Details popup ---------- */
         /* The developer record for the current stage. The sample record comes from
            courtroom/details.js. A live run may replace single fields (action "details" from the
-           parent app); every field it has not sent keeps the sample value and says so. All of it,
-           sample or live, is untrusted data and is only ever written as text. */
+           parent app); every field it has sent is tagged "this run", and every field it has not sent
+           keeps the sample value with no tag. With no live run attached nothing is tagged. All of it, sample or live, is untrusted data and is
+           only ever written as text. */
         const DET_DATA = window.AffidavitDetails || { caseId: '', stages: {} };
         let detOpen = false,
           detWant = 'summary',
@@ -1866,12 +1867,8 @@
           if (text != null) n.textContent = text;
           return n;
         }
-        function srcTag(isLive) {
-          return el(
-            'span',
-            'srctag' + (isLive ? ' live' : ''),
-            isLive ? 'this run' : 'sample data',
-          );
+        function srcTag() {
+          return el('span', 'srctag live', 'this run');
         }
         function liveOf(key) {
           const s = LIVE[cur.id];
@@ -1916,7 +1913,7 @@
             cap = el('div', 'dcap'),
             sc = el('div', 'dscroll');
           cap.appendChild(el('span', '', title));
-          cap.appendChild(srcTag(isLive));
+          if (isLive) cap.appendChild(srcTag());
           if (copy != null) {
             const b = el('button', 'dcopy', 'Copy');
             b.type = 'button';
@@ -1941,7 +1938,7 @@
             }
             const dd = el('dd', '', isLive ? lv : it.value);
             /* With a live run attached every value says where it came from. */
-            if (liveCase) dd.appendChild(srcTag(isLive));
+            if (isLive) dd.appendChild(srcTag());
             state.dl.appendChild(el('dt', '', it.label));
             state.dl.appendChild(dd);
             state.live = state.live || isLive;
@@ -2040,20 +2037,18 @@
           /* The header tag covers the whole stage, not only the open tab. */
           const anyLive = !!LIVE[cur.id] && Object.keys(LIVE[cur.id]).length > 0,
             src = $('detSrc');
-          src.textContent = anyLive ? 'this run + sample data' : 'sample data';
-          src.className = 'srctag' + (anyLive ? ' live' : '');
+          /* The header carries no tag: a stage is rarely all from one source. */
+          src.textContent = '';
+          src.hidden = true;
           const where = mi >= 0 ? 'Stage ' + (mi + 1) + ' of ' + MAIN.length : 'Ending';
           $('detSub').textContent = !liveCase
-            ? where + '. Worked example: ' + DET_DATA.caseId + '.'
+            ? where + '. Case ' + DET_DATA.caseId + '.'
             : anyLive
-              ? where +
-                '. Case ' +
-                liveCase +
-                '. Anything this run has not sent to the page shows the worked example and is tagged.'
+              ? where + '. Case ' + liveCase + '. Values sent by this run are tagged.'
               : where +
                 '. Nothing from case ' +
                 liveCase +
-                ' has reached the page for this stage, so this is the worked example.';
+                ' has reached the page for this stage yet.';
           body.scrollTop = keepScroll;
           body.scrollLeft = 0;
           if (hadFocus) {
