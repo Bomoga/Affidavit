@@ -593,6 +593,249 @@
         color: var(--muted);
         font-size: 14px;
       }
+      /* Details popup: the developer record for the current stage. It is anchored between the top
+   bar and the dialogue box (--det-top and --det-bottom are measured by the page), so it never
+   sits over Back, Play and Next. It keeps one size while its content changes. */
+      .panel.details {
+        top: var(--det-top, calc(env(safe-area-inset-top, 0px) + 80px));
+        bottom: var(--det-bottom, 214px);
+        width: min(560px, calc(100% - 32px));
+        max-height: 660px;
+        min-height: 150px;
+        display: flex;
+        flex-direction: column;
+        padding: 12px 0 0;
+        overflow: hidden;
+        opacity: 0;
+        transform: translateY(8px) scale(0.985);
+        transform-origin: 100% 0;
+        transition:
+          opacity 0.2s cubic-bezier(0.2, 0.7, 0.2, 1),
+          transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1);
+      }
+      .panel.details:not(.on) {
+        pointer-events: none;
+      }
+      .panel.details.on {
+        opacity: 1;
+        transform: none;
+      }
+      .details .ph,
+      .details .dsub {
+        padding: 0 16px;
+      }
+      .details .ph {
+        margin-bottom: 2px;
+      }
+      .details .ph b {
+        margin-right: 0;
+      }
+      .details .ph .x {
+        margin-left: auto;
+      }
+      .details .dsub {
+        margin: 0 0 8px;
+      }
+      .srctag {
+        flex: none;
+        font: 600 11px/1 var(--mono);
+        padding: 4px 6px;
+        border: 1px solid var(--warn);
+        color: var(--warn);
+        white-space: nowrap;
+      }
+      .srctag.live {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .dtabs {
+        flex: none;
+        display: flex;
+        gap: 6px;
+        padding: 0 16px;
+        border-bottom: 1px solid var(--line);
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .dtabs button {
+        flex: none;
+        font: 13px var(--mono);
+        color: var(--muted);
+        background: none;
+        border: 1px solid transparent;
+        border-bottom: 3px solid transparent;
+        padding: 0 10px;
+        min-height: 40px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .dtabs button:hover {
+        color: var(--ink);
+      }
+      .dtabs button[aria-selected='true'] {
+        color: var(--ink);
+        font-weight: 600;
+        border-color: var(--line);
+        border-bottom-color: var(--accent);
+        background: rgba(255, 255, 255, 0.03);
+      }
+      .dtabs button:focus-visible {
+        outline-offset: -2px;
+      }
+      .dbody {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        padding: 12px 16px 16px;
+        transition: opacity 0.12s ease;
+      }
+      .dbody.swap {
+        opacity: 0;
+      }
+      .dbody:focus-visible,
+      .dscroll:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: -2px;
+      }
+      .dbody > * + * {
+        margin-top: 12px;
+      }
+      .details .dnote {
+        margin-bottom: 0;
+        font-size: 15px;
+        line-height: 1.45;
+      }
+      .dfacts {
+        margin: 0;
+        display: grid;
+        grid-template-columns: minmax(96px, 150px) minmax(0, 1fr);
+        gap: 6px 14px;
+      }
+      .dfacts dt {
+        font: 12px/1.5 var(--mono);
+        color: var(--muted);
+      }
+      .dfacts dd {
+        margin: 0;
+        font: 13px/1.5 var(--mono);
+        overflow-wrap: anywhere;
+      }
+      .dfacts dd .srctag {
+        display: inline-block;
+        margin-left: 8px;
+        vertical-align: 1px;
+      }
+      .dblock {
+        border: 1px solid var(--line);
+        background: rgba(6, 8, 7, 0.6);
+      }
+      .dcap {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 36px;
+        padding: 0 4px 0 10px;
+        border-bottom: 1px solid var(--line);
+        font: 600 12px/1.3 var(--mono);
+        color: var(--muted);
+      }
+      .dcap > span:first-child {
+        margin-right: auto;
+        padding: 6px 0;
+        overflow-wrap: anywhere;
+      }
+      .dcopy {
+        flex: none;
+        font: 600 12px var(--mono);
+        color: var(--ink);
+        background: none;
+        border: 1px solid var(--line);
+        padding: 0 10px;
+        min-height: 28px;
+        min-width: 64px;
+        cursor: pointer;
+      }
+      .dcopy:hover {
+        border-color: var(--ink);
+      }
+      .dscroll {
+        overflow-x: auto;
+      }
+      .dblock pre {
+        margin: 0;
+        padding: 8px 0;
+        width: max-content;
+        min-width: 100%;
+        font: 12.5px/1.55 var(--mono);
+        white-space: pre;
+        tab-size: 4;
+      }
+      .dblock pre span {
+        display: block;
+        padding: 0 12px;
+        min-height: 1.55em;
+      }
+      .dblock pre .add {
+        background: rgba(61, 220, 132, 0.14);
+        color: #b9f3d1;
+        box-shadow: inset 3px 0 var(--accent);
+      }
+      .dblock pre .del {
+        background: rgba(255, 122, 107, 0.14);
+        color: #ffc9c2;
+        box-shadow: inset 3px 0 #ff7a6b;
+      }
+      .dblock pre .fh {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .dblock pre .hh {
+        color: #62c6e8;
+        background: rgba(98, 198, 232, 0.08);
+      }
+      .dblock table {
+        border-collapse: collapse;
+        min-width: 100%;
+        font: 12.5px/1.45 var(--mono);
+      }
+      .dblock th,
+      .dblock td {
+        text-align: left;
+        vertical-align: top;
+        padding: 6px 10px;
+        border-bottom: 1px solid var(--line);
+        max-width: 280px;
+        overflow-wrap: anywhere;
+      }
+      .dblock th {
+        color: var(--muted);
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .dblock tr:last-child td {
+        border-bottom: 0;
+      }
+      .dblock td.code {
+        white-space: pre;
+        max-width: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .panel.details,
+        .dbody {
+          transition: none;
+          transform: none;
+        }
+      }
+      @media (max-width: 820px) {
+        .panel.details {
+          top: var(--det-top, 156px);
+          bottom: var(--det-bottom, 200px);
+          left: 16px;
+          right: 16px;
+          width: auto;
+          max-height: none;
+        }
+      }
       @media (max-width: 820px) {
         .obj {
           margin-top: 4px;
@@ -709,6 +952,15 @@
         <div class="tools">
           <button
             class="btn sm"
+            id="detailsBtn"
+            aria-haspopup="dialog"
+            aria-expanded="false"
+            aria-controls="detailsPanel"
+          >
+            Details<kbd>D</kbd>
+          </button>
+          <button
+            class="btn sm"
             id="castBtn"
             aria-haspopup="dialog"
             aria-expanded="false"
@@ -754,6 +1006,23 @@
         <span id="bNum"></span><b id="bName"></b><em id="bObj"></em>
       </div>
       <div class="toast" id="toast" role="status" hidden></div>
+      <section
+        class="panel details"
+        id="detailsPanel"
+        role="dialog"
+        aria-labelledby="detTitle"
+        aria-describedby="detSub"
+        hidden
+      >
+        <div class="ph">
+          <b id="detTitle">Details</b><span class="srctag" id="detSrc"></span
+          ><button class="x" data-close aria-label="Close details">&times;</button>
+        </div>
+        <p class="pl dsub" id="detSub"></p>
+        <div class="dtabs" id="detTabs" role="tablist" aria-label="Sections of the record"></div>
+        <div class="dbody" id="detBody" role="tabpanel" tabindex="0"></div>
+        <p class="sr" id="detLive" aria-live="polite"></p>
+      </section>
       <section class="panel" id="castPanel" role="dialog" aria-label="The cast" hidden>
         <div class="ph">
           <b>The cast</b><button class="x" data-close aria-label="Close">&times;</button>
@@ -786,6 +1055,10 @@
           <li>
             <b>Click a character, or <kbd>C</kbd></b
             ><span>See who they are, and the camera goes to them</span>
+          </li>
+          <li>
+            <b><kbd>D</kbd> or Details</b
+            ><span>Read the technical record of the current stage: code, diff and evidence</span>
           </li>
           <li><b>Drag the scene</b><span>Look around the courtroom</span></li>
           <li>
@@ -827,6 +1100,7 @@
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/BufferGeometryUtils.js"></script>
     <script src="courtroom/clawd.js"></script>
     <script src="courtroom/outfits.js"></script>
+    <script src="courtroom/details.js"></script>
     <script>
       {
         const $ = (id) => document.getElementById(id);
@@ -915,7 +1189,7 @@
             lines: [
               [
                 'defense',
-                'The defense submits a witness: a whole family of inputs against the contributions route, not one payload.',
+                'The defense submits a witness: a whole family of inputs against the allocations route, not one payload.',
               ],
               [
                 'judge',
@@ -1079,8 +1353,8 @@
             [1.1, 1.2, -0.3],
           ],
           remedy: [
-            [-2.7, 2.8, 3.6],
-            [-6.2, 1.3, 0.1],
+            [-2.6, 2.9, 1.3],
+            [-6.3, 1.2, 0.2],
           ],
           verify: [
             [-1.2, 2.7, 0.8],
@@ -1211,6 +1485,7 @@
           renderHUD();
           showLine();
           showBanner();
+          if (detOpen) renderDetails(true);
           if (api) api.stage(cur);
           try {
             history.replaceState(null, '', '#' + id);
@@ -1316,6 +1591,8 @@
           firstTip();
         });
         addEventListener('keydown', (e) => {
+          /* Leave browser shortcuts alone: Ctrl+C on a selected code block must copy, not open Cast. */
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
           if (
             e.target.closest &&
             e.target.closest('button') &&
@@ -1340,12 +1617,20 @@
             openPanel('helpPanel');
             return;
           }
+          if (e.key === 'd' || e.key === 'D') {
+            closeTitle();
+            openPanel('detailsPanel');
+            return;
+          }
           if (e.key === 'p' || e.key === 'P') {
             closeTitle();
             playing ? stop() : play();
             return;
           }
           if (panelsOpen()) return;
+          /* Details stays open across stages. Arrows and space belong to it only while the focus is
+             inside it (tabs, scrolling code); from anywhere else they still drive the trial. */
+          if (detOpen && e.target.closest && e.target.closest('#detailsPanel')) return;
           const i = MAIN.indexOf(cur);
           if (e.key === 'ArrowRight') {
             stop();
@@ -1448,9 +1733,12 @@
         }
         function closePanels(keepFocusCam) {
           ['castPanel', 'card', 'helpPanel'].forEach((id) => ($(id).hidden = true));
+          hideDetails();
           if (cardId && api && api.unfocus && !keepFocusCam) api.unfocus();
           cardId = null;
-          ['castBtn', 'helpBtn'].forEach((id) => $(id).setAttribute('aria-expanded', 'false'));
+          ['castBtn', 'helpBtn', 'detailsBtn'].forEach((id) =>
+            $(id).setAttribute('aria-expanded', 'false'),
+          );
           if (lastFocus && lastFocus.focus)
             try {
               lastFocus.focus();
@@ -1458,14 +1746,26 @@
           lastFocus = null;
         }
         function openPanel(id) {
-          const wasOpen = !$(id).hidden;
+          const isDet = id === 'detailsPanel';
+          const wasOpen = isDet ? detOpen : !$(id).hidden;
           closePanels();
           if (wasOpen) return;
-          lastFocus = document.activeElement;
-          $(id).hidden = false;
-          const b = id === 'castPanel' ? 'castBtn' : id === 'helpPanel' ? 'helpBtn' : null;
+          /* Details always hands the focus back to its own button, also when opened with D. */
+          lastFocus = isDet ? $('detailsBtn') : document.activeElement;
+          if (isDet) showDetails();
+          else $(id).hidden = false;
+          const b =
+            id === 'castPanel'
+              ? 'castBtn'
+              : id === 'helpPanel'
+                ? 'helpBtn'
+                : isDet
+                  ? 'detailsBtn'
+                  : null;
           if (b) $(b).setAttribute('aria-expanded', 'true');
-          const f = $(id).querySelector('button');
+          const f = isDet
+            ? $('detTabs').querySelector('[aria-selected=true]') || $(id).querySelector('.x')
+            : $(id).querySelector('button');
           if (f) f.focus();
         }
         function openCard(k) {
@@ -1492,6 +1792,10 @@
           .forEach((b) => b.addEventListener('click', () => closePanels()));
         $('castBtn').addEventListener('click', () => openPanel('castPanel'));
         $('helpBtn').addEventListener('click', () => openPanel('helpPanel'));
+        $('detailsBtn').addEventListener('click', () => {
+          closeTitle();
+          openPanel('detailsPanel');
+        });
         $('castList').addEventListener('click', (e) => {
           const b = e.target.closest('button');
           if (b) openCard(b.dataset.c);
@@ -1540,6 +1844,333 @@
               () => toast('Tip: click any character to see who they are. Press H for help.', 7000),
               2800,
             );
+        }
+
+        /* ---------- Details popup ---------- */
+        /* The developer record for the current stage. The sample record comes from
+           courtroom/details.js. A live run may replace single fields (action "details" from the
+           parent app); every field it has not sent keeps the sample value and says so. All of it,
+           sample or live, is untrusted data and is only ever written as text. */
+        const DET_DATA = window.AffidavitDetails || { caseId: '', stages: {} };
+        let detOpen = false,
+          detWant = 'summary',
+          detTab = '',
+          detPainted = '',
+          detHideT = null,
+          detSwapT = null,
+          liveCase = '',
+          LIVE = Object.create(null);
+        function el(tag, cls, text) {
+          const n = document.createElement(tag);
+          if (cls) n.className = cls;
+          if (text != null) n.textContent = text;
+          return n;
+        }
+        function srcTag(isLive) {
+          return el(
+            'span',
+            'srctag' + (isLive ? ' live' : ''),
+            isLive ? 'this run' : 'sample data',
+          );
+        }
+        function liveOf(key) {
+          const s = LIVE[cur.id];
+          return s && key in s ? s[key] : undefined;
+        }
+        /* Keeps only strings and rows of strings from a live message, with hard size limits. */
+        function cleanLive(raw) {
+          const out = Object.create(null);
+          if (!raw || typeof raw !== 'object') return out;
+          STAGES.forEach((s) => {
+            const src = raw[s.id];
+            if (!src || typeof src !== 'object') return;
+            const dst = Object.create(null);
+            Object.keys(src)
+              .slice(0, 40)
+              .forEach((k) => {
+                const v = src[k];
+                if (typeof v === 'string') {
+                  if (v) dst[k] = v.slice(0, 20000);
+                } else if (Array.isArray(v)) {
+                  const rows = v
+                    .filter(Array.isArray)
+                    .slice(0, 60)
+                    .map((r) =>
+                      r.slice(0, 12).map((c) => String(c == null ? '' : c).slice(0, 400)),
+                    );
+                  if (rows.length) dst[k] = rows;
+                }
+              });
+            out[s.id] = dst;
+          });
+          return out;
+        }
+        function setLiveCase(id) {
+          const next = typeof id === 'string' ? id.slice(0, 120) : '';
+          if (!next || next === liveCase) return;
+          liveCase = next;
+          LIVE = Object.create(null);
+        }
+        function detBlock(title, isLive, copy) {
+          const box = el('div', 'dblock'),
+            cap = el('div', 'dcap'),
+            sc = el('div', 'dscroll');
+          cap.appendChild(el('span', '', title));
+          cap.appendChild(srcTag(isLive));
+          if (copy != null) {
+            const b = el('button', 'dcopy', 'Copy');
+            b.type = 'button';
+            b.setAttribute('aria-label', 'Copy: ' + title);
+            b._copy = copy;
+            cap.appendChild(b);
+          }
+          sc.tabIndex = 0;
+          sc.setAttribute('role', 'region');
+          sc.setAttribute('aria-label', title);
+          box.appendChild(cap);
+          box.appendChild(sc);
+          return [box, sc];
+        }
+        function detItem(it, into, state) {
+          if (it.fact) {
+            const lv = liveOf(it.fact),
+              isLive = typeof lv === 'string';
+            if (!state.dl) {
+              state.dl = el('dl', 'dfacts');
+              into.appendChild(state.dl);
+            }
+            const dd = el('dd', '', isLive ? lv : it.value);
+            /* With a live run attached every value says where it came from. */
+            if (liveCase) dd.appendChild(srcTag(isLive));
+            state.dl.appendChild(el('dt', '', it.label));
+            state.dl.appendChild(dd);
+            state.live = state.live || isLive;
+            return;
+          }
+          state.dl = null;
+          if (it.note) {
+            into.appendChild(el('p', 'dnote', it.note));
+          } else if (it.table) {
+            const lv = liveOf(it.table),
+              isLive = Array.isArray(lv),
+              rows = isLive ? lv : it.rows,
+              [box, sc] = detBlock(it.caption, isLive, null),
+              table = el('table'),
+              head = el('tr');
+            it.cols.forEach((c) => {
+              const th = el('th', '', c);
+              th.scope = 'col';
+              head.appendChild(th);
+            });
+            table.appendChild(el('thead')).appendChild(head);
+            const tb = table.appendChild(el('tbody'));
+            rows.forEach((r) => {
+              const tr = el('tr');
+              it.cols.forEach((c, i) =>
+                tr.appendChild(el('td', c === 'payload' ? 'code' : '', r[i] == null ? '' : r[i])),
+              );
+              tb.appendChild(tr);
+            });
+            sc.appendChild(table);
+            into.appendChild(box);
+            state.live = state.live || isLive;
+          } else if (it.code || it.diff) {
+            const lv = liveOf(it.code || it.diff),
+              isLive = typeof lv === 'string',
+              text = isLive ? lv : it.text,
+              [box, sc] = detBlock(it.title, isLive, text),
+              pre = el('pre');
+            if (it.code) pre.appendChild(el('span', '', text));
+            else {
+              /* A unified diff. The + and - stay in the text, so colour is never the only sign. */
+              let head = true;
+              text
+                .replace(/\n$/, '')
+                .split('\n')
+                .forEach((line) => {
+                  let cls = '';
+                  if (line.startsWith('diff --git')) head = true;
+                  if (line.startsWith('@@')) {
+                    head = false;
+                    cls = 'hh';
+                  } else if (head) cls = 'fh';
+                  else if (line[0] === '+') cls = 'add';
+                  else if (line[0] === '-') cls = 'del';
+                  pre.appendChild(el('span', cls, line));
+                });
+            }
+            sc.appendChild(pre);
+            into.appendChild(box);
+            state.live = state.live || isLive;
+          }
+        }
+        function paintDetails() {
+          const d = (DET_DATA.stages || {})[cur.id] || { tabs: [] },
+            tabs = d.tabs,
+            tl = $('detTabs'),
+            body = $('detBody'),
+            mi = MAIN.indexOf(cur),
+            act = document.activeElement,
+            hadFocus = !!(act && act.closest && act.closest('#detTabs, #detBody'));
+          detTab = tabs.some((t) => t.tab === detWant) ? detWant : tabs[0] ? tabs[0].tab : '';
+          const key = cur.id + '/' + detTab,
+            keepScroll = key === detPainted ? body.scrollTop : 0;
+          detPainted = key;
+          $('detTitle').textContent = 'Details: ' + cur.t;
+          tl.textContent = '';
+          tabs.forEach((t) => {
+            const b = el('button', '', t.name),
+              on = t.tab === detTab;
+            b.type = 'button';
+            b.id = 'dtab-' + t.tab;
+            b.dataset.tab = t.tab;
+            b.setAttribute('role', 'tab');
+            b.setAttribute('aria-selected', on ? 'true' : 'false');
+            b.setAttribute('aria-controls', 'detBody');
+            b.tabIndex = on ? 0 : -1;
+            tl.appendChild(b);
+          });
+          body.textContent = '';
+          if (detTab) body.setAttribute('aria-labelledby', 'dtab-' + detTab);
+          else body.removeAttribute('aria-labelledby');
+          const state = { dl: null, live: false },
+            shown = tabs.find((t) => t.tab === detTab);
+          if (shown) shown.items.forEach((it) => detItem(it, body, state));
+          else body.appendChild(el('p', 'dnote', 'No detail is recorded for this stage.'));
+          /* The header tag covers the whole stage, not only the open tab. */
+          const anyLive = !!LIVE[cur.id] && Object.keys(LIVE[cur.id]).length > 0,
+            src = $('detSrc');
+          src.textContent = anyLive ? 'this run + sample data' : 'sample data';
+          src.className = 'srctag' + (anyLive ? ' live' : '');
+          const where = mi >= 0 ? 'Stage ' + (mi + 1) + ' of ' + MAIN.length : 'Ending';
+          $('detSub').textContent = !liveCase
+            ? where + '. Worked example: ' + DET_DATA.caseId + '.'
+            : anyLive
+              ? where +
+                '. Case ' +
+                liveCase +
+                '. Anything this run has not sent to the page shows the worked example and is tagged.'
+              : where +
+                '. Nothing from case ' +
+                liveCase +
+                ' has reached the page for this stage, so this is the worked example.';
+          body.scrollTop = keepScroll;
+          body.scrollLeft = 0;
+          if (hadFocus) {
+            const sel = tl.querySelector('[aria-selected=true]');
+            if (sel) sel.focus();
+          }
+        }
+        function renderDetails(fade) {
+          if (!cur) return;
+          const body = $('detBody');
+          clearTimeout(detSwapT);
+          const paint = () => {
+            paintDetails();
+            body.classList.remove('swap');
+          };
+          if (fade && !reduce) {
+            body.classList.add('swap');
+            detSwapT = setTimeout(paint, 120);
+          } else paint();
+        }
+        /* Fit the popup between the top bar and the dialogue box, whatever their size is now. */
+        function placeDetails() {
+          const p = $('detailsPanel'),
+            app = $('app').getBoundingClientRect(),
+            hb = document.querySelector('.hud-bottom').getBoundingClientRect(),
+            ht = document.querySelector('.hud-top').getBoundingClientRect();
+          if (hb.height > 0)
+            p.style.setProperty('--det-bottom', Math.round(app.bottom - hb.top + 10) + 'px');
+          else p.style.removeProperty('--det-bottom');
+          if (innerWidth <= 820 && ht.height > 0)
+            p.style.setProperty('--det-top', Math.round(ht.bottom - app.top + 8) + 'px');
+          else p.style.removeProperty('--det-top');
+        }
+        function showDetails() {
+          const p = $('detailsPanel');
+          clearTimeout(detHideT);
+          detOpen = true;
+          placeDetails();
+          renderDetails(false);
+          p.hidden = false;
+          if (!reduce) void p.offsetWidth;
+          p.classList.add('on');
+        }
+        function hideDetails() {
+          const p = $('detailsPanel');
+          if (!detOpen) return;
+          detOpen = false;
+          p.classList.remove('on');
+          clearTimeout(detHideT);
+          if (reduce) p.hidden = true;
+          else detHideT = setTimeout(() => (p.hidden = true), 220);
+        }
+        function pickTab(tab) {
+          if (!tab || tab === detTab) return;
+          detWant = tab;
+          renderDetails(true);
+        }
+        $('detTabs').addEventListener('click', (e) => {
+          const b = e.target.closest('[role=tab]');
+          if (b) pickTab(b.dataset.tab);
+        });
+        $('detTabs').addEventListener('keydown', (e) => {
+          const all = [...$('detTabs').querySelectorAll('[role=tab]')],
+            i = all.indexOf(e.target.closest('[role=tab]'));
+          if (i < 0) return;
+          const to =
+            e.key === 'ArrowRight'
+              ? (i + 1) % all.length
+              : e.key === 'ArrowLeft'
+                ? (i - 1 + all.length) % all.length
+                : e.key === 'Home'
+                  ? 0
+                  : e.key === 'End'
+                    ? all.length - 1
+                    : -1;
+          if (to < 0) return;
+          e.preventDefault();
+          e.stopPropagation();
+          pickTab(all[to].dataset.tab);
+        });
+        function copyOut(text, btn) {
+          const done = (ok) => {
+            btn.textContent = ok ? 'Copied' : 'Failed';
+            $('detLive').textContent = ok
+              ? 'Copied to the clipboard.'
+              : 'Copy failed. Select the text and copy it by hand.';
+            clearTimeout(btn._t);
+            btn._t = setTimeout(() => (btn.textContent = 'Copy'), 1600);
+          };
+          const legacy = () => {
+            const ta = el('textarea');
+            let ok = false;
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.cssText = 'position:fixed;left:-999px;top:0;opacity:0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+              ok = document.execCommand('copy');
+            } catch (e) {}
+            ta.remove();
+            btn.focus();
+            done(ok);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText)
+            navigator.clipboard.writeText(text).then(() => done(true), legacy);
+          else legacy();
+        }
+        $('detBody').addEventListener('click', (e) => {
+          const b = e.target.closest('.dcopy');
+          if (b) copyOut(b._copy, b);
+        });
+        if (window.ResizeObserver) {
+          const ro = new ResizeObserver(() => {
+            if (detOpen) placeDetails();
+          });
+          ['.hud-top', '.hud-bottom', '.app'].forEach((q) => ro.observe(document.querySelector(q)));
         }
 
         /* ---------- 3D courtroom ---------- */
@@ -4107,7 +4738,15 @@
             stop();
             setStage('defense');
           }
+          /* Live fields for the Details popup, per stage. Only the embedding app may send them. */
+          if (d.action === 'details' && d.caseId && e.source === window.parent) {
+            setLiveCase(d.caseId);
+            const before = JSON.stringify(LIVE[cur.id] || null);
+            LIVE = cleanLive(d.details);
+            if (detOpen && JSON.stringify(LIVE[cur.id] || null) !== before) renderDetails(false);
+          }
           if (d.action === 'start') {
+            setLiveCase(d.caseId);
             const label = d.caseId ? 'case ' + d.caseId : '';
             $('caseLabel').textContent = label;
             $('caseTag').textContent = label;
@@ -4117,6 +4756,7 @@
           }
           if (d.action === 'stage' && d.stage) {
             if (d.caseId) {
+              setLiveCase(d.caseId);
               $('caseLabel').textContent = 'case ' + d.caseId;
               $('caseTag').textContent = 'case ' + d.caseId;
             }
